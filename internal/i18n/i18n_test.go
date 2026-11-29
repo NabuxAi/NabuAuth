@@ -69,10 +69,10 @@ func TestPickOrder(t *testing.T) {
 		r    *http.Request
 		want string
 	}{
-		{"nothing says", req("", "", ""), "fa"},
-		{"browser", req("", "", "ar-OM,ar;q=0.9,en;q=0.8"), "ar"},
-		{"browser, second choice", req("", "", "de-DE,tr;q=0.9"), "tr"},
-		{"browser, nothing supported", req("", "", "de-DE,de;q=0.9"), "fa"},
+		{"nothing says", req("", "", ""), "en"},
+		{"browser", req("", "", "ar-OM,ar;q=0.9,en;q=0.8"), "en"},
+		{"browser, second choice", req("", "", "de-DE,tr;q=0.9"), "en"},
+		{"browser, nothing supported", req("", "", "de-DE,de;q=0.9"), "en"},
 		{"remembered beats browser", req("", "en", "ar"), "en"},
 		{"link beats remembered", req("?lang=tr", "en", "ar"), "tr"},
 		{"unknown link value is ignored", req("?lang=xx", "en", ""), "en"},
@@ -89,5 +89,13 @@ func TestRightToLeftLanguages(t *testing.T) {
 		if got := Get(code).Dir; got != dir {
 			t.Errorf("%s dir = %q, want %q", code, got, dir)
 		}
+	}
+}
+
+func TestIranHostDefault(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "https://auth.nabuxai.ir/login", nil)
+	r.Header.Set("Accept-Language", "en")
+	if got := Pick(r).Code; got != "fa" {
+		t.Errorf("Iran host: picked %q, want fa", got)
 	}
 }
