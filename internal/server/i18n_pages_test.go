@@ -118,7 +118,7 @@ func TestPagesFollowTheChosenLanguage(t *testing.T) {
 		return readBody(t, resp)
 	}
 
-	if body := get("/login", "ar"); !strings.Contains(body, `<html lang="ar" dir="rtl">`) || !strings.Contains(body, "تسجيل الدخول") {
+	if body := get("/login?lang=ar", "ar"); !strings.Contains(body, `<html lang="ar" dir="rtl">`) || !strings.Contains(body, "تسجيل الدخول") {
 		t.Errorf("an Arabic browser did not get the Arabic page: %s", truncate(body))
 	}
 	if body := get("/login?lang=en", "ar"); !strings.Contains(body, `<html lang="en" dir="ltr">`) || !strings.Contains(body, ">Sign in<") {

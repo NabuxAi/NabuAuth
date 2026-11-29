@@ -9,6 +9,7 @@ package i18n
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 )
@@ -22,7 +23,7 @@ type Lang struct {
 
 // Default is the language a visitor sees when nothing says otherwise: the one
 // the Nabu ecosystem speaks first, as every other Nabu product does.
-const Default = "fa"
+const Default = "en"
 
 // Langs is every supported language, in switcher order.
 var Langs = []Lang{
@@ -73,12 +74,12 @@ func Pick(r *http.Request) Lang {
 	if c, err := r.Cookie(Cookie); err == nil && Supported(c.Value) {
 		return Get(c.Value)
 	}
-	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
-		tag, _, _ := strings.Cut(strings.TrimSpace(part), ";")
-		base, _, _ := strings.Cut(strings.ToLower(tag), "-")
-		if Supported(base) {
-			return Get(base)
-		}
+	host := strings.ToLower(r.Host)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if strings.HasSuffix(host, ".ir") {
+		return Get("fa")
 	}
 	return Get(Default)
 }
