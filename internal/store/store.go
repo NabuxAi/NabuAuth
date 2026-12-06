@@ -1101,6 +1101,7 @@ func (s *Store) Cleanup(ctx context.Context) error {
 		`DELETE FROM sessions WHERE expires_at < now()`,
 		`DELETE FROM phone_codes WHERE expires_at < now() - interval '1 day'`,
 		`DELETE FROM email_codes WHERE expires_at < now() - interval '1 day'`,
+		`DELETE FROM telegram_login_codes WHERE expires_at < now()`,
 		`DELETE FROM crm_outbox WHERE status = 'done' AND updated_at < now() - interval '30 days'`,
 	}
 	for _, q := range stmts {

@@ -215,6 +215,10 @@ func main() {
 		go sender.Run(ctx, 30*time.Second)
 	}
 
+	if envBool("NABUAUTH_TELEGRAM_BOT_CODES", false) {
+		srv.StartTelegramBotCodes(ctx)
+	}
+
 	httpServer := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Server.Port),
 		Handler:           srv.Handler(),

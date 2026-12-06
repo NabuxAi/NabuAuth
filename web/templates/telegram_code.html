@@ -1,0 +1,22 @@
+{{define "telegram_code.html"}}{{template "auth-head" .}}
+<div class="card">
+  {{if .App}}{{template "app-pair" .App}}{{end}}
+  <span class="status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.8 16.9 7.3c.53-.2 1 .13.83.94l-1.96 9.23c-.14.66-.53.82-1.08.51l-3-2.21-1.45 1.4c-.16.16-.3.29-.6.29l.21-3.04 5.54-5c.24-.21-.05-.33-.37-.12l-6.85 4.31-1.96-.62z"/></svg></span>
+  <h1>{{t $.Lang "Sign in with Telegram"}}</h1>
+  <p class="sub">{{t $.Lang "Open the bot in Telegram, press Start, and enter the six-digit code here. No phone number is needed."}}</p>
+  {{if .Error}}<p class="alert" role="alert">{{.Error}}</p>{{end}}
+  <a class="primary block" href="{{.BotLink}}" target="_blank" rel="noopener noreferrer">{{t $.Lang "Open Telegram to receive your code"}}</a>
+  <div class="gap"></div>
+  <form method="post" action="/login/telegram/code/verify" class="form">
+    <input type="hidden" name="flow" value="{{.Flow}}">
+    <label class="field">
+      <span>{{t $.Lang "Enter the code"}}</span>
+      <input class="otp" data-anidoodle="email" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" dir="ltr" placeholder="••••••" required>
+    </label>
+    <button type="submit" class="primary" data-anidoodle="submit">{{t $.Lang "Sign in"}}</button>
+  </form>
+  <p class="hint">{{t $.Lang "Only enter your code on this NabuAuth page. Never share it with anyone."}}</p>
+  <p class="back"><a href="{{.RestartLink}}">{{t $.Lang "Start a new sign-in"}}</a> · <a href="{{.OfficialLink}}">{{t $.Lang "Use Telegram's official sign-in instead"}}</a></p>
+  <p class="back"><a href="/login{{if .Next}}?next={{.Next}}{{end}}">{{t $.Lang "Other ways to sign in"}}</a></p>
+</div>
+{{template "auth-foot" .}}{{end}}

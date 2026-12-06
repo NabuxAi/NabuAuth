@@ -173,7 +173,12 @@ func (s *Server) handleTelegramStart(w http.ResponseWriter, r *http.Request) {
 		s.telegramUnavailable(w, r)
 		return
 	}
-	s.leaveForTelegram(w, r, telegramFlow{Mode: "signin", Next: safeNext(r.URL.Query().Get("next")), Popup: r.URL.Query().Get("popup") == "1"})
+	flow := telegramFlow{Mode: "signin", Next: safeTelegramNext(r.URL.Query().Get("next")), Popup: r.URL.Query().Get("popup") == "1"}
+	if r.URL.Query().Get("method") != "official" && s.telegramBot != nil && s.telegramBot.readyUsername() != "" {
+		s.startTelegramBotCode(w, r, flow)
+		return
+	}
+	s.leaveForTelegram(w, r, flow)
 }
 
 // handleTelegramLink starts the same trip from the account page, to connect a
@@ -312,6 +317,12 @@ func (s *Server) handleTelegramCallback(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	s.finishTelegramSignIn(w, r, profile, flow)
+}
+
+// Both signed provider callbacks and verified private bot codes use the same
+// identity lookup, registration policy and session/OAuth continuation.
+func (s *Server) finishTelegramSignIn(w http.ResponseWriter, r *http.Request, profile telegramProfile, flow telegramFlow) {
 	user, err := s.store.UserByTelegramID(r.Context(), profile.ID)
 	created := false
 	switch {
@@ -341,6 +352,10 @@ func (s *Server) handleTelegramCallback(w http.ResponseWriter, r *http.Request) 
 		created = true
 	}
 
+	if !user.IsActive {
+		s.renderLogin(w, r, http.StatusForbidden, flow.Next, "", "This account is disabled.")
+		return
+	}
 	if err := s.startSession(w, r, user.ID); err != nil {
 		s.log.Error("start session", "error", err)
 		s.renderLogin(w, r, http.StatusInternalServerError, flow.Next, "", "Could not start a session. Try again.")

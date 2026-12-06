@@ -217,3 +217,25 @@ CREATE TABLE IF NOT EXISTS crm_outbox (
 );
 
 CREATE INDEX IF NOT EXISTS crm_outbox_due_idx ON crm_outbox (next_attempt_at) WHERE status = 'pending';
+
+-- Private Telegram-bot sign-in, independent of phone delivery and the signed
+-- provider callback. Only digests are stored; all challenges expire quickly.
+CREATE TABLE IF NOT EXISTS telegram_login_codes (
+    flow_hash TEXT PRIMARY KEY,
+    browser_hash TEXT NOT NULL,
+    next_path TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'en',
+    popup BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    telegram_id BIGINT,
+    first_name TEXT NOT NULL DEFAULT '',
+    last_name TEXT NOT NULL DEFAULT '',
+    telegram_username TEXT NOT NULL DEFAULT '',
+    code_hash TEXT NOT NULL DEFAULT '',
+    code_expires_at TIMESTAMPTZ,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    sends INTEGER NOT NULL DEFAULT 0,
+    last_sent_at TIMESTAMPTZ,
+    last_update_id BIGINT NOT NULL DEFAULT -1
+);
+CREATE INDEX IF NOT EXISTS telegram_login_codes_expiry ON telegram_login_codes (expires_at);

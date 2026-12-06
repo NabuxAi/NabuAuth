@@ -65,7 +65,8 @@ type Server struct {
 	// open MCP endpoint on it would be all of them.
 	mcp *mcp.Server
 
-	throttle *throttle
+	throttle    *throttle
+	telegramBot *telegramCodeBot
 }
 
 // WithMCP attaches the MCP endpoint.
@@ -163,6 +164,7 @@ func (s *Server) Handler() http.Handler {
 	// Telegram uses the legacy bot-signed flow here rather than our OIDC
 	// provider interface; its routes win over /login/{provider}.
 	mux.HandleFunc("GET /login/telegram", s.handleTelegramStart)
+	mux.HandleFunc("POST /login/telegram/code/verify", s.handleTelegramBotCodeVerify)
 	mux.HandleFunc("GET /login/telegram/callback", s.handleTelegramReturn)
 	mux.HandleFunc("POST /login/telegram/callback", s.handleTelegramCallback)
 	mux.HandleFunc("GET /login/telegram/complete", s.handleTelegramComplete)
