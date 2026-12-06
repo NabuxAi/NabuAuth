@@ -216,7 +216,14 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, next, http.StatusFound)
 		return
 	}
-	s.renderLoginView(w, r, http.StatusOK, loginView{Next: next, Via: viaFrom(r), SignedOut: s.takeSignedOut(w, r)})
+	// Old Telegram provider links must not reopen a phone-number form.
+	// Telegram handles its own confirmation; keep the regular phone OTP
+	// flow available only when the visitor explicitly chooses that sign-in.
+	if r.URL.Query().Get("via") == "telegram" {
+		s.handleTelegramStart(w, r)
+		return
+	}
+	s.renderLoginView(w, r, http.StatusOK, loginView{Next: next, SignedOut: s.takeSignedOut(w, r)})
 }
 
 // viaFrom is the road the visitor asked for the code on: "telegram", or empty
@@ -510,14 +517,12 @@ func (s *Server) renderLoginView(w http.ResponseWriter, r *http.Request, status 
 		"Sms":          s.sms != nil,
 		"Countries":    s.cfg.Sms.Countries,
 		"TelegramCode": s.cfg.Sms.Telegram || s.cfg.Sms.TelegramRoute != "",
-		// Number-based Telegram OTP is a fallback when official Telegram login is available.
-		"TelegramPhone": s.sms != nil && s.cfg.Sms.TelegramRoute != "",
-		"Via":           v.Via,
-		"Country":       v.Country,
-		"Phone":         v.Phone,
-		"PhoneError":    v.PhoneError,
-		"PhoneNotice":   v.PhoneNotice,
-		"CodeSent":      v.CodeSent,
+		"Via":          v.Via,
+		"Country":      v.Country,
+		"Phone":        v.Phone,
+		"PhoneError":   v.PhoneError,
+		"PhoneNotice":  v.PhoneNotice,
+		"CodeSent":     v.CodeSent,
 		// The email-code offer on the password step exists only where a relay is
 		// configured, on the same terms as the phone field.
 		"Mail":        s.mail != nil,
