@@ -30,6 +30,8 @@ services:
       # in production while it worked locally.
       NABUAUTH_SMS_URL: ${NABUAUTH_SMS_URL:-https://sms.nabuxai.com}
       NABUAUTH_SMS_KEY: ${NABUAUTH_SMS_KEY}
+      NABUAUTH_TELEGRAM_BOT_TOKEN: ${NABUAUTH_TELEGRAM_BOT_TOKEN:-}
+      NABUAUTH_TELEGRAM_BOT_CODES: ${NABUAUTH_TELEGRAM_BOT_CODES:-false}
       # NabuCRM's intake door: every new account is reported there as a person
       # (NabuCRM docs/crm-intake.md). NABUGATE_SECRET must be the value NabuCRM
       # holds; while it is empty, reports queue in crm_outbox and wait.

@@ -25,6 +25,10 @@ import (
 // codes, rotated refresh tokens, idempotent debits — so a fake store would test
 // the wrong thing.
 func newTestServer(t *testing.T, tweaks ...func(*config.Config)) (*httptest.Server, *store.Store) {
+	return newTestServerWithSetup(t, nil, tweaks...)
+}
+
+func newTestServerWithSetup(t *testing.T, setup func(*Server), tweaks ...func(*config.Config)) (*httptest.Server, *store.Store) {
 	t.Helper()
 	dsn := os.Getenv("NABUAUTH_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -38,7 +42,7 @@ func newTestServer(t *testing.T, tweaks ...func(*config.Config)) (*httptest.Serv
 	t.Cleanup(func() { st.Close() })
 
 	// Start from a clean slate; TRUNCATE cascades through every dependent table.
-	if _, err := st.DB().ExecContext(ctx, `TRUNCATE users, oauth_clients, signing_keys, phone_codes, email_codes, crm_outbox RESTART IDENTITY CASCADE`); err != nil {
+	if _, err := st.DB().ExecContext(ctx, `TRUNCATE users, oauth_clients, signing_keys, phone_codes, email_codes, telegram_login_codes, crm_outbox RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
 
@@ -99,6 +103,9 @@ func newTestServer(t *testing.T, tweaks ...func(*config.Config)) (*httptest.Serv
 	// The pages default to Persian. These tests read the English source text,
 	// so a client that names no language is answered in English here; the
 	// language tests name theirs.
+	if setup != nil {
+		setup(srv)
+	}
 	handler := srv.Handler()
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Accept-Language") == "" {
