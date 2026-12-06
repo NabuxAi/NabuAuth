@@ -17,13 +17,16 @@ func TestTelegramLoginOffersPopupAndLinkedPhoneCode(t *testing.T) {
 	data := map[string]any{
 		"Lang": "en", "Dir": "ltr", "Title": "Sign in", "Kind": "",
 		"Issuer": "https://auth.nabuxai.com", "Telegram": true,
-		"TelegramCode": true, "Sms": true, "Next": "/oauth/authorize?client_id=testapp&redirect_uri=https%3A%2F%2Fexample.test%2Fcb&state=a-b",
+		"TelegramPhone": true, "TelegramCode": true, "Sms": true, "Next": "/oauth/authorize?client_id=testapp&redirect_uri=https%3A%2F%2Fexample.test%2Fcb&state=a-b",
 	}
 	var out bytes.Buffer
 	if err := templates.ExecuteTemplate(&out, "login.html", data); err != nil {
 		t.Fatal(err)
 	}
 	page := out.String()
+	if strings.Contains(page, `href="/login?via=telegram`) || strings.Contains(page, `type="tel" name="identifier"`) {
+		t.Fatal("Telegram provider must not expose a NabuAuth phone form")
+	}
 	for _, wanted := range []string{"data-telegram-popup", "/static/telegram-popup.js", "data-telegram-code", "name=\"via\" value=\"telegram\""} {
 		if !strings.Contains(page, wanted) {
 			t.Errorf("login page missing %q", wanted)

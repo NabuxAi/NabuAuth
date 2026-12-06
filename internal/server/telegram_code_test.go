@@ -32,55 +32,66 @@ func getPage(t *testing.T, target string) (int, string) {
 	return resp.StatusCode, readBody(t, resp)
 }
 
-func TestTheTelegramButtonAsksForANumberWhenTheGatewayCanCarryTheCode(t *testing.T) {
+func TestPhoneOTPGatewayDoesNotBecomeTelegramAccountLogin(t *testing.T) {
 	t.Setenv("TEST_SMS_KEY", "test-sms-key")
 	gw := newFakeGateway(t)
 	ts, _ := newTestServer(t, withTelegramRoute(gw))
-
-	// The button no longer opens oauth.telegram.org, which Iran filters: it
-	// leads to the same page asking for a mobile number.
-	_, page := getPage(t, ts.URL+"/login?next=/oauth/authorize%3Fclient_id%3Dtestapp")
-	if !strings.Contains(page, `href="/login?via=telegram&next=`) {
-		t.Fatalf("the Telegram button does not lead to the number form:\n%s", truncate(page))
+	_, page := getPage(t, ts.URL+"/login")
+	if strings.Contains(page, "provider-telegram") || strings.Contains(page, `href="/login?via=telegram`) {
+		t.Fatal("a phone-code gateway must not advertise Telegram account login")
 	}
-	if strings.Contains(page, "data-telegram-popup") {
-		t.Fatal("the Telegram button still opens Telegram's own login page")
-	}
-
 	status, form := getPage(t, ts.URL+"/login?via=telegram")
-	if status != http.StatusOK {
-		t.Fatalf("the number form answered %d", status)
+	if status != http.StatusNotFound {
+		t.Fatalf("unconfigured official login answered %d, want 404", status)
 	}
-	for _, want := range []string{`type="tel"`, `name="via" value="telegram"`, "Send the code to Telegram"} {
-		if !strings.Contains(form, want) {
-			t.Errorf("the Telegram form lacks %q", want)
+	if strings.Contains(form, `type="tel"`) || gw.count() != 0 {
+		t.Fatal("unconfigured provider opened or sent a phone OTP")
+	}
+}
+
+func TestOfficialTelegramLoginIsTheOnlyProviderPath(t *testing.T) {
+	t.Setenv("TEST_SMS_KEY", "test-sms-key")
+	gw := newFakeGateway(t)
+	ts, _, newClient := telegramServer(t, withTelegramRoute(gw))
+	next := "/oauth/authorize?client_id=testapp&state=original"
+	_, page := getPage(t, ts.URL+"/login?next="+url.QueryEscape(next))
+	if !strings.Contains(page, `data-telegram-popup href="/login/telegram?next=`) {
+		t.Fatal("official Telegram login must be the provider button")
+	}
+	if strings.Contains(page, `href="/login?via=telegram`) || strings.Contains(page, `type="tel" name="identifier"`) {
+		t.Fatal("Telegram provider still exposes a number form")
+	}
+	for _, path := range []string{"/login/telegram?next=", "/login?via=telegram&next="} {
+		client := newClient()
+		resp, err := client.Get(ts.URL + path + url.QueryEscape(next))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		loc, _ := url.Parse(resp.Header.Get("Location"))
+		if resp.StatusCode != http.StatusFound || loc.Scheme != "https" || loc.Host != "oauth.telegram.org" || loc.Query().Get("bot_id") != "123456789" {
+			t.Fatalf("provider start %s answered %d, location %v", path, resp.StatusCode, loc)
+		}
+		// The browser state still carries the original OAuth app return.
+		var flow telegramFlow
+		for _, c := range resp.Cookies() {
+			if c.Name != telegramFlowCookie {
+				continue
+			}
+			req := httptest.NewRequest(http.MethodGet, "/login/telegram/callback", nil)
+			req.AddCookie(c)
+			var ok bool
+			flow, ok = readTelegramFlow(req)
+			if !ok {
+				t.Fatal("missing Telegram flow")
+			}
+		}
+		if flow.Next != next || flow.Mode != "signin" {
+			t.Fatalf("return state lost: %+v", flow)
 		}
 	}
-}
-
-func TestOfficialTelegramLoginPreferredWhenBothRoutesConfigured(t *testing.T) {
-	t.Setenv("TEST_SMS_KEY", "test-sms-key")
-	gw := newFakeGateway(t)
-	ts, _, _ := telegramServer(t, withTelegramRoute(gw))
-	_, page := getPage(t, ts.URL+"/login?next=/dashboard")
-	if !strings.Contains(page, `data-telegram-popup href="/login/telegram?next=`) {
-		t.Fatal("official Telegram login must be the primary button")
-	}
-	if !strings.Contains(page, `href="/login?via=telegram&next=`) {
-		t.Fatal("number-code fallback must remain available")
-	}
-}
-
-func TestWithoutTheRouteTheTelegramButtonIsUnchanged(t *testing.T) {
-	t.Setenv("TEST_SMS_KEY", "test-sms-key")
-	gw := newFakeGateway(t)
-	ts, _ := newTestServer(t, withGateway(gw))
-
-	// A deployment that has not set the route must not grow a form that sends
-	// a code nobody can deliver; ?via=telegram then is just the usual page.
-	_, page := getPage(t, ts.URL+"/login?via=telegram")
-	if strings.Contains(page, "Send the code to Telegram") {
-		t.Fatal("the Telegram number form appeared on a gateway with no Telegram route")
+	if gw.count() != 0 {
+		t.Fatal("provider login unexpectedly sent a NabuAuth OTP")
 	}
 }
 
