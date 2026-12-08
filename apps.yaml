@@ -82,6 +82,16 @@ scopes:
   offline: Stay signed in when you are away
 
 apps:
+  - id: nabumotion
+    name: NabuMotion
+    description: AI animation and video rendering studio
+    icon: film
+    url: https://motion.nabuxai.com
+    public: true
+    redirect_uris:
+      - https://motion.nabuxai.com/auth/nabu/callback
+    scopes: [openid, profile, email]
+
   - id: nabugate
     name: NabuGate AI
     description: Unified LLM, vision and multi-model gateway
