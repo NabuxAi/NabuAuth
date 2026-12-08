@@ -13,6 +13,7 @@ The apps registered today, and where each one really listens:
 
 | App | Callback |
 |---|---|
+| NabuMotion (PKCE) | `https://motion.nabuxai.com/auth/nabu/callback` |
 | NabuDesk | `https://desk.nabuxai.com/auth/nabu/callback` |
 | NabuGen | `https://gen.nabuxai.com/auth/nabu/callback` |
 | NabuVoice | `https://voice.nabuxai.com/auth/nabu/callback` |
