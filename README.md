@@ -6,6 +6,7 @@ One account at `auth.nabuxai.com` signs a user in to every application
 registered in `apps.yaml`. That list, and nothing else, is what works today:
 
 <!-- registered-apps:begin -->
+- NabuMotion
 - NabuGate AI
 - NabuDesk
 - NabuGen
