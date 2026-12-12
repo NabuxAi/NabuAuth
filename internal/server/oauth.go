@@ -262,7 +262,18 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 				next.Set("prompt", strings.Join(kept, " "))
 			}
 		}
+		// An app that already showed its own "Continue with Google" button
+		// names the provider, and the visitor goes straight to it instead of
+		// choosing again on our sign-in page. The hint is dropped from the way
+		// back, so a failed trip lands on the sign-in page with every method
+		// on it rather than starting the same provider over.
+		hint := next.Get("provider")
+		next.Del("provider")
 		target := url.URL{Path: r.URL.Path, RawQuery: next.Encode()}
+		if start := s.providerStartPath(hint); start != "" {
+			http.Redirect(w, r, start+"?next="+url.QueryEscape(target.RequestURI()), http.StatusFound)
+			return
+		}
 		http.Redirect(w, r, "/login?next="+url.QueryEscape(target.RequestURI()), http.StatusFound)
 		return
 	}

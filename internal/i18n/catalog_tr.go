@@ -234,4 +234,5 @@ var tr = map[string]string{
 	"Every social account in one place for Nabux MCP clients":              "Nabux MCP istemcileri için tüm sosyal hesaplar tek yerde",
 	"Bale, Eitaa, Rubika, Soroush Plus and Gap bots for Nabux MCP clients": "Nabux MCP istemcileri için Bale, Eitaa, Rubika, Soroush Plus ve Gap botları",
 	"Change": "Değiştir",
+	"AI animation and video rendering studio": "Yapay zekâ animasyon ve video işleme stüdyosu",
 }
