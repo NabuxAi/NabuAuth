@@ -34,6 +34,29 @@ const (
 	providerStateTTL = 15 * time.Minute
 )
 
+// providerStartPath is where the sign-in with the named method begins, or ""
+// when this deployment cannot complete it: an unknown name, or a method listed
+// without its keys. An app's hint must never send a visitor into a trip that
+// fails at the end, so anything unusable falls back to the sign-in page.
+func (s *Server) providerStartPath(id string) string {
+	id = strings.ToLower(strings.TrimSpace(id))
+	if id == "" {
+		return ""
+	}
+	// Telegram has its own routes (bot code or Telegram's OAuth); they win
+	// over /login/{provider}.
+	if id == "telegram" {
+		if s.cfg.Telegram.Configured() {
+			return "/login/telegram"
+		}
+		return ""
+	}
+	if p, ok := s.cfg.LoginMethod(id); ok {
+		return "/login/" + url.PathEscape(p.ID)
+	}
+	return ""
+}
+
 // handleProviderStart sends the browser to the external provider.
 func (s *Server) handleProviderStart(w http.ResponseWriter, r *http.Request) {
 	provider, ok := s.cfg.LoginMethod(r.PathValue("provider"))
