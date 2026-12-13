@@ -64,6 +64,24 @@ sms:
   code_ttl: 5m
   resend_after: 60s
 
+# Sign-in codes by email: the way back in for someone who has lost their
+# password. The password step offers "Email me a sign-in code instead" once a
+# relay is configured here; an address with no account is answered the way the
+# sign-in form answers it. Off while NABUAUTH_MAIL_HOST is unset, so a deployment
+# with no relay never tells anybody a code is on its way.
+#
+# The relay must offer STARTTLS (port 587 unless NABUAUTH_MAIL_PORT says
+# otherwise): a code is a credential while it lives and is not sent in
+# plaintext. The sender defaults to the username, the one address an
+# authenticated relay is known to accept; the password is named by its
+# variable, like every secret in this file.
+mail:
+  host: ${NABUAUTH_MAIL_HOST}
+  port: ${NABUAUTH_MAIL_PORT}
+  username: ${NABUAUTH_MAIL_USERNAME}
+  password_env: NABUAUTH_MAIL_PASSWORD
+  from: ${NABUAUTH_MAIL_FROM}
+
 # Every scope an app may request, with the sentence the user reads on the
 # consent screen. An app requesting a scope that is not listed here is refused.
 # Signing in with Telegram. The bot's token is the key Telegram signs the login

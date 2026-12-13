@@ -84,3 +84,61 @@ func TestTheMailConfigIsRejectedWhenItCannotWork(t *testing.T) {
 		})
 	}
 }
+
+func TestTheRelayPasswordIsReadFromTheVariableTheFileNames(t *testing.T) {
+	// ${VAR} expansion is textual and happens before YAML parsing, so a
+	// password carrying a quote, a colon-space or a leading symbol would break
+	// the file or arrive changed. Naming the variable reads it untouched.
+	awkward := `'#: "&x` + "\\" + `y'`
+	t.Setenv("TEST_SMTP_PASSWORD", awkward)
+	cfg, err := Load(write(t, `
+mail:
+  host: mail.example.com
+  username: noreply@example.com
+  password_env: TEST_SMTP_PASSWORD
+`))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.Mail.Password != awkward {
+		t.Fatalf("password = %q, want the variable's value byte for byte", cfg.Mail.Password)
+	}
+}
+
+func TestTheShippedConfigTurnsEmailCodesOnOnlyWhenTheRelayIsSet(t *testing.T) {
+	for _, key := range []string{"NABUAUTH_MAIL_HOST", "NABUAUTH_MAIL_PORT", "NABUAUTH_MAIL_USERNAME", "NABUAUTH_MAIL_PASSWORD", "NABUAUTH_MAIL_FROM"} {
+		t.Setenv(key, "")
+	}
+	cfg, err := Load("../../apps.yaml")
+	if err != nil {
+		t.Fatalf("load apps.yaml with no relay: %v", err)
+	}
+	if cfg.Mail.Configured() {
+		t.Fatal("apps.yaml offers email codes on a deployment that has no relay")
+	}
+
+	t.Setenv("NABUAUTH_MAIL_HOST", "mail.example.com")
+	t.Setenv("NABUAUTH_MAIL_USERNAME", "noreply@example.com")
+	t.Setenv("NABUAUTH_MAIL_PASSWORD", "relay: password")
+	cfg, err = Load("../../apps.yaml")
+	if err != nil {
+		t.Fatalf("load apps.yaml with a relay: %v", err)
+	}
+	if !cfg.Mail.Configured() {
+		t.Fatal("apps.yaml does not offer email codes once the relay variables are set")
+	}
+	if cfg.Mail.Port != 587 || cfg.Mail.From != "noreply@example.com" || cfg.Mail.Password != "relay: password" {
+		t.Fatalf("relay = %s:%d from %q, password read intact: %v; want the submission port, the username as sender and the password as set",
+			cfg.Mail.Host, cfg.Mail.Port, cfg.Mail.From, cfg.Mail.Password == "relay: password")
+	}
+
+	t.Setenv("NABUAUTH_MAIL_PORT", "2587")
+	t.Setenv("NABUAUTH_MAIL_FROM", "codes@example.com")
+	cfg, err = Load("../../apps.yaml")
+	if err != nil {
+		t.Fatalf("load apps.yaml with a port and sender: %v", err)
+	}
+	if cfg.Mail.Port != 2587 || cfg.Mail.From != "codes@example.com" {
+		t.Fatalf("relay port %d from %q, want the ones the variables set", cfg.Mail.Port, cfg.Mail.From)
+	}
+}
