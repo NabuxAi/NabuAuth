@@ -158,6 +158,12 @@ type Mail struct {
 	Username string `yaml:"username"`
 	Password string `yaml:"password"`
 
+	// PasswordEnv names the environment variable that holds the password, the
+	// way every other secret in apps.yaml is named rather than written. Read
+	// as-is: ${VAR} expansion happens before YAML parsing, so a password with a
+	// quote, a colon or a leading symbol in it would break the file there.
+	PasswordEnv string `yaml:"password_env"`
+
 	// From is the address codes are sent as, defaulting to the username — the
 	// one address an authenticated relay is known to let through. FromName is
 	// the display name beside it, defaulting to the deployment's own name.
@@ -211,6 +217,9 @@ func (t Telegram) Configured() bool { return t.BotID() != "" }
 // assembling one in code gets the same port and wording as a deployment reading
 // the file, rather than a half-configured relay.
 func (m *Mail) ApplyDefaults() {
+	if m.Password == "" && m.PasswordEnv != "" {
+		m.Password = os.Getenv(m.PasswordEnv)
+	}
 	if m.Port == 0 {
 		m.Port = 587
 	}
