@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -32,38 +33,100 @@ func getPage(t *testing.T, target string) (int, string) {
 	return resp.StatusCode, readBody(t, resp)
 }
 
-func TestPhoneOTPGatewayDoesNotBecomeTelegramAccountLogin(t *testing.T) {
+func TestTheTelegramButtonAsksForANumberWhenTheGatewayCanCarryTheCode(t *testing.T) {
 	t.Setenv("TEST_SMS_KEY", "test-sms-key")
 	gw := newFakeGateway(t)
 	ts, _ := newTestServer(t, withTelegramRoute(gw))
-	_, page := getPage(t, ts.URL+"/login")
-	if strings.Contains(page, "provider-telegram") || strings.Contains(page, `href="/login?via=telegram`) {
-		t.Fatal("a phone-code gateway must not advertise Telegram account login")
+
+	// Signing in with Telegram is a number and a code Telegram delivers, not
+	// Telegram's login page: the button leads to the page asking for a number.
+	_, page := getPage(t, ts.URL+"/login?next=/oauth/authorize%3Fclient_id%3Dtestapp")
+	if !strings.Contains(page, `href="/login?via=telegram&next=`) {
+		t.Fatalf("the Telegram button does not lead to the number form:\n%s", truncate(page))
 	}
+	if strings.Contains(page, "data-telegram-popup") {
+		t.Fatal("the Telegram button still opens Telegram's own login page")
+	}
+
 	status, form := getPage(t, ts.URL+"/login?via=telegram")
-	if status != http.StatusNotFound {
-		t.Fatalf("unconfigured official login answered %d, want 404", status)
+	if status != http.StatusOK {
+		t.Fatalf("the number form answered %d", status)
 	}
-	if strings.Contains(form, `type="tel"`) || gw.count() != 0 {
-		t.Fatal("unconfigured provider opened or sent a phone OTP")
+	for _, want := range []string{`type="tel"`, `name="via" value="telegram"`, "Send the code to Telegram"} {
+		if !strings.Contains(form, want) {
+			t.Errorf("the Telegram form lacks %q", want)
+		}
+	}
+	if gw.count() != 0 {
+		t.Fatal("opening the form sent a code")
 	}
 }
 
-func TestOfficialTelegramLoginIsTheOnlyProviderPath(t *testing.T) {
+// With the bot token set as well, the number and the code still win: the owner
+// does not want Telegram's login page (and its confirm-inside-Telegram step) in
+// front of anybody once Telegram can deliver the code itself.
+func TestTheNumberFormWinsOverTelegramsLoginPage(t *testing.T) {
 	t.Setenv("TEST_SMS_KEY", "test-sms-key")
 	gw := newFakeGateway(t)
 	ts, _, newClient := telegramServer(t, withTelegramRoute(gw))
+
+	next := "/oauth/authorize?client_id=testapp&state=original"
+	_, page := getPage(t, ts.URL+"/login?next="+url.QueryEscape(next))
+	if !strings.Contains(page, `href="/login?via=telegram&next=`) {
+		t.Fatalf("the Telegram button does not lead to the number form:\n%s", truncate(page))
+	}
+	if strings.Contains(page, "data-telegram-popup") || strings.Contains(page, `href="/login/telegram`) {
+		t.Fatal("the login page still offers Telegram's own login page")
+	}
+
+	resp, err := newClient().Get(ts.URL + "/login?via=telegram&next=" + url.QueryEscape(next))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := readBody(t, resp)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `type="tel"`) {
+		t.Fatalf("?via=telegram answered %d (location %q), want the number form", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	// The form carries the app's authorize request on to the code step.
+	if !strings.Contains(body, `name="next" value="`+html.EscapeString(next)+`"`) {
+		t.Errorf("the number form lost the app's return:\n%s", truncate(body))
+	}
+}
+
+func TestTheTelegramFormTakesOnlyANumber(t *testing.T) {
+	t.Setenv("TEST_SMS_KEY", "test-sms-key")
+	gw := newFakeGateway(t)
+	ts, _ := newTestServer(t, withTelegramRoute(gw))
+
+	_, resp := requestCodeVia(t, ts, url.Values{"identifier": {"user@nabuxai.com"}, "via": {"telegram"}})
+	defer resp.Body.Close()
+	body := readBody(t, resp)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("an address in the Telegram form answered %d, want 400", resp.StatusCode)
+	}
+	if !strings.Contains(body, "That phone number does not look right.") || !strings.Contains(body, `type="tel"`) {
+		t.Fatalf("the Telegram form did not ask for a number again:\n%s", truncate(body))
+	}
+	if strings.Contains(body, `type="password"`) || gw.count() != 0 {
+		t.Fatal("an address in the Telegram form opened the password step or sent a code")
+	}
+}
+
+func TestWithoutTheRouteTheTelegramButtonIsTelegramsLoginPage(t *testing.T) {
+	t.Setenv("TEST_SMS_KEY", "test-sms-key")
+	gw := newFakeGateway(t)
+	ts, _, newClient := telegramServer(t, withGateway(gw))
 	next := "/oauth/authorize?client_id=testapp&state=original"
 	_, page := getPage(t, ts.URL+"/login?next="+url.QueryEscape(next))
 	if !strings.Contains(page, `data-telegram-popup href="/login/telegram?next=`) {
-		t.Fatal("official Telegram login must be the provider button")
+		t.Fatal("without the gateway route the Telegram button must open Telegram's login page")
 	}
-	if strings.Contains(page, `href="/login?via=telegram`) || strings.Contains(page, `type="tel" name="identifier"`) {
-		t.Fatal("Telegram provider still exposes a number form")
+	if strings.Contains(page, `href="/login?via=telegram`) {
+		t.Fatal("a gateway with no Telegram route grew a number form that cannot deliver to Telegram")
 	}
 	for _, path := range []string{"/login/telegram?next=", "/login?via=telegram&next="} {
-		client := newClient()
-		resp, err := client.Get(ts.URL + path + url.QueryEscape(next))
+		resp, err := newClient().Get(ts.URL + path + url.QueryEscape(next))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,6 +155,20 @@ func TestOfficialTelegramLoginIsTheOnlyProviderPath(t *testing.T) {
 	}
 	if gw.count() != 0 {
 		t.Fatal("provider login unexpectedly sent a NabuAuth OTP")
+	}
+}
+
+func TestWithNeitherRouteNorBotThereIsNoTelegramButton(t *testing.T) {
+	t.Setenv("TEST_SMS_KEY", "test-sms-key")
+	gw := newFakeGateway(t)
+	ts, _ := newTestServer(t, withGateway(gw))
+	_, page := getPage(t, ts.URL+"/login")
+	if strings.Contains(page, "provider-telegram") {
+		t.Fatal("a Telegram button appeared with nothing behind it")
+	}
+	status, form := getPage(t, ts.URL+"/login?via=telegram")
+	if status != http.StatusNotFound || strings.Contains(form, `type="tel"`) || gw.count() != 0 {
+		t.Fatalf("?via=telegram answered %d with nothing configured, want 404 and no code", status)
 	}
 }
 

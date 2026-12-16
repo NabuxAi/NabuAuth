@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestTelegramLoginOffersPopupAndLinkedPhoneCode(t *testing.T) {
+func TestWithoutTheGatewayRouteTelegramOpensItsLoginPage(t *testing.T) {
 	templates, err := Templates()
 	if err != nil {
 		t.Fatal(err)
@@ -17,7 +17,7 @@ func TestTelegramLoginOffersPopupAndLinkedPhoneCode(t *testing.T) {
 	data := map[string]any{
 		"Lang": "en", "Dir": "ltr", "Title": "Sign in", "Kind": "",
 		"Issuer": "https://auth.nabuxai.com", "Telegram": true,
-		"TelegramPhone": true, "TelegramCode": true, "Sms": true, "Next": "/oauth/authorize?client_id=testapp&redirect_uri=https%3A%2F%2Fexample.test%2Fcb&state=a-b",
+		"TelegramCode": true, "Sms": true, "Next": "/oauth/authorize?client_id=testapp&redirect_uri=https%3A%2F%2Fexample.test%2Fcb&state=a-b",
 	}
 	var out bytes.Buffer
 	if err := templates.ExecuteTemplate(&out, "login.html", data); err != nil {
@@ -25,7 +25,7 @@ func TestTelegramLoginOffersPopupAndLinkedPhoneCode(t *testing.T) {
 	}
 	page := out.String()
 	if strings.Contains(page, `href="/login?via=telegram`) || strings.Contains(page, `type="tel" name="identifier"`) {
-		t.Fatal("Telegram provider must not expose a NabuAuth phone form")
+		t.Fatal("without the gateway route the Telegram button must not ask for a number")
 	}
 	for _, wanted := range []string{"data-telegram-popup", "/static/telegram-popup.js", "data-telegram-code", "name=\"via\" value=\"telegram\""} {
 		if !strings.Contains(page, wanted) {
@@ -54,6 +54,54 @@ func TestTelegramLoginOffersPopupAndLinkedPhoneCode(t *testing.T) {
 		if !strings.Contains(complete.String(), wanted) {
 			t.Errorf("completion page missing %q", wanted)
 		}
+	}
+}
+
+func TestTelegramIsANumberAndACodeWhereTheGatewayRouteExists(t *testing.T) {
+	templates, err := Templates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := "/oauth/authorize?client_id=testapp&redirect_uri=https%3A%2F%2Fexample.test%2Fcb&state=a-b"
+	data := map[string]any{
+		"Lang": "en", "Dir": "ltr", "Title": "Sign in", "Kind": "",
+		"Issuer": "https://auth.nabuxai.com", "Telegram": true,
+		"TelegramPhone": true, "TelegramCode": true, "Sms": true, "Next": next,
+	}
+	var out bytes.Buffer
+	if err := templates.ExecuteTemplate(&out, "login.html", data); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	if strings.Contains(page, "data-telegram-popup") {
+		t.Fatal("the Telegram button still opens Telegram's login page")
+	}
+	button := regexp.MustCompile(`class="provider provider-telegram" href="([^"]+)"`).FindStringSubmatch(page)
+	if len(button) < 2 {
+		t.Fatalf("Telegram button not rendered:\n%s", page)
+	}
+	parsed, err := url.Parse(html.UnescapeString(button[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed.Path != "/login" || parsed.Query().Get("via") != "telegram" || parsed.Query().Get("next") != next {
+		t.Errorf("Telegram button goes to %q, want /login?via=telegram carrying next", parsed)
+	}
+
+	// The page the button opens: a number, and the code goes to Telegram.
+	data["Via"] = "telegram"
+	out.Reset()
+	if err := templates.ExecuteTemplate(&out, "login.html", data); err != nil {
+		t.Fatal(err)
+	}
+	form := out.String()
+	for _, wanted := range []string{`type="tel"`, `name="via" value="telegram"`, "Send the code to Telegram", "Sign in with Telegram"} {
+		if !strings.Contains(form, wanted) {
+			t.Errorf("Telegram number form missing %q", wanted)
+		}
+	}
+	if strings.Contains(form, "provider-telegram") {
+		t.Error("the Telegram number form shows the Telegram button again")
 	}
 }
 
