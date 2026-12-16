@@ -110,6 +110,17 @@ apps:
       - https://motion.nabuxai.com/auth/nabu/callback
     scopes: [openid, profile, email]
 
+  - id: nabu-beta
+    name: Nabu beta
+    description: The unified Nabu system, in beta
+    icon: squares-2x2
+    url: https://beta.nabuxai.com
+    public: true
+    hidden: true # by invitation, so it is not offered on everybody's launcher
+    redirect_uris:
+      - https://beta.nabuxai.com/auth/nabu/callback
+    scopes: [openid, profile, email]
+
   - id: nabugate
     name: NabuGate AI
     description: Unified LLM, vision and multi-model gateway
