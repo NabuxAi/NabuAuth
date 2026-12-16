@@ -43,9 +43,12 @@ func (s *Server) providerStartPath(id string) string {
 	if id == "" {
 		return ""
 	}
-	// Telegram has its own routes (bot code or Telegram's OAuth); they win
-	// over /login/{provider}.
+	// Telegram has its own routes; they win over /login/{provider}. Where the
+	// gateway can hand a code to Telegram, Telegram means the number form.
 	if id == "telegram" {
+		if s.telegramPhone() {
+			return "/login?via=telegram"
+		}
 		if s.cfg.Telegram.Configured() {
 			return "/login/telegram"
 		}

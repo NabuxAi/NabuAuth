@@ -169,6 +169,17 @@ func decodeBase64Any(s string) ([]byte, error) {
 
 // handleTelegramStart sends the browser to Telegram to sign in.
 func (s *Server) handleTelegramStart(w http.ResponseWriter, r *http.Request) {
+	// Where the gateway can hand a code to Telegram, signing in with Telegram is
+	// the number form; an old link or an app's own button that still points here
+	// lands there too. Only an explicit request for Telegram's page goes on.
+	if s.telegramPhone() && r.URL.Query().Get("method") != "official" {
+		target := "/login?via=telegram"
+		if next := safeNext(r.URL.Query().Get("next")); next != "" {
+			target += "&next=" + url.QueryEscape(next)
+		}
+		http.Redirect(w, r, target, http.StatusFound)
+		return
+	}
 	if !s.cfg.Telegram.Configured() {
 		s.telegramUnavailable(w, r)
 		return

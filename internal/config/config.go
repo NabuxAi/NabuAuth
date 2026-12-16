@@ -85,10 +85,11 @@ type Sms struct {
 	// TelegramRoute is the gateway route that delivers the code to the number
 	// itself over Telegram (NabuSms's otp-telegram-gateway, which speaks
 	// Telegram's Gateway API): any number held by a Telegram account, with no
-	// bot chat needed. This is an optional delivery route for ordinary
-	// phone-number OTP sign-in only. Telegram account sign-in always uses
-	// Telegram's own authorization page and never requires a NabuAuth phone
-	// form.
+	// bot chat needed. Set, the Telegram button asks for a mobile number and
+	// the code arrives in Telegram: no oauth.telegram.org (which Iran filters)
+	// and no confirming the sign-in inside Telegram. "Send it with Telegram" on
+	// the SMS step reaches people who never opened the bot as well. Empty keeps
+	// the button on Telegram's own login page.
 	TelegramRoute string `yaml:"telegram_route"`
 
 	// Text is the message body used on the international route, where there are

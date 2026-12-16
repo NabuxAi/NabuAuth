@@ -169,6 +169,15 @@ apps.local.yaml          # همان برای توسعهٔ محلی
   می‌کند؛ مرورگرِ خودِ کاربر وارد می‌ماند.
 
 ## ورود با تلگرام (`internal/server/telegram.go`)
+- **دکمهٔ تلگرام یعنی شماره + کد، نه صفحهٔ ورودِ تلگرام** (تصمیمِ مالک، ۲۰۲۶-۱۲-۱۶).
+  وقتی `sms.telegram_route` تنظیم است (`NABUAUTH_SMS_TELEGRAM_ROUTE`، روتِ
+  `otp-telegram-gateway`ِ NabuSms که با Telegram Gateway API حرف می‌زند)، دکمه به
+  `/login?via=telegram` می‌رود: یک فیلدِ شماره، و کد را خودِ تلگرام در چتِ
+  Verification Codes به هر حسابی که آن شماره را دارد می‌رساند. حساب همان حسابِ
+  شماره است (`phone_codes`، `phone_verified`)، نه `telegram_id`. شماره‌ای که
+  تلگرام ندارد بی‌صدا کد را با SMS می‌گیرد. ویجتِ `oauth.telegram.org` (و تأییدِ
+  ورود داخلِ تلگرام) فقط روی استقراری می‌ماند که این روت را ندارد — PR #24 همین را
+  برعکس کرده بود و مالک ردش کرد؛ برنگردانش.
 - تلگرام OIDC نیست، پس جزوِ `login_methods` نیست. صفحهٔ `oauth.telegram.org` پروفایل
   را در **fragment** برمی‌گرداند، امضاشده با HMAC-SHA256 زیرِ SHA-256ِ توکنِ بات.
   توکن کلِ اعتماد است: فقط در env (`telegram.bot_token_env`)، و بی‌آن دکمه نمایش داده

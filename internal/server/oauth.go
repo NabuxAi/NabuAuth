@@ -271,7 +271,11 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		next.Del("provider")
 		target := url.URL{Path: r.URL.Path, RawQuery: next.Encode()}
 		if start := s.providerStartPath(hint); start != "" {
-			http.Redirect(w, r, start+"?next="+url.QueryEscape(target.RequestURI()), http.StatusFound)
+			sep := "?"
+			if strings.Contains(start, "?") {
+				sep = "&"
+			}
+			http.Redirect(w, r, start+sep+"next="+url.QueryEscape(target.RequestURI()), http.StatusFound)
 			return
 		}
 		http.Redirect(w, r, "/login?next="+url.QueryEscape(target.RequestURI()), http.StatusFound)

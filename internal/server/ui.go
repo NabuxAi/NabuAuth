@@ -216,14 +216,27 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, next, http.StatusFound)
 		return
 	}
-	// Old Telegram provider links must not reopen a phone-number form.
-	// Telegram handles its own confirmation; keep the regular phone OTP
-	// flow available only when the visitor explicitly chooses that sign-in.
+	// The Telegram button. Where the gateway has the route that speaks
+	// Telegram's Gateway API, signing in with Telegram is a mobile number and a
+	// code that Telegram itself delivers to whichever account holds it — no
+	// Telegram login page, no confirming a sign-in inside Telegram, and nothing
+	// from oauth.telegram.org, which Iran filters. Telegram's own login page is
+	// left only for a deployment without that route.
 	if r.URL.Query().Get("via") == "telegram" {
+		if s.telegramPhone() {
+			s.renderLoginView(w, r, http.StatusOK, loginView{Next: next, Via: "telegram"})
+			return
+		}
 		s.handleTelegramStart(w, r)
 		return
 	}
 	s.renderLoginView(w, r, http.StatusOK, loginView{Next: next, SignedOut: s.takeSignedOut(w, r)})
+}
+
+// telegramPhone reports whether signing in with Telegram means a number and a
+// code: a gateway is configured and it has the Telegram Gateway route.
+func (s *Server) telegramPhone() bool {
+	return s.sms != nil && s.cfg.Sms.TelegramRoute != ""
 }
 
 // viaFrom is the road the visitor asked for the code on: "telegram", or empty
@@ -258,6 +271,16 @@ func (s *Server) handleLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	password := r.PostFormValue("password")
 
 	kind, value := classifyIdentifier(typed, s.cfg.Sms.DialFor(""))
+
+	// The Telegram form asks for a mobile number and nothing else; an address
+	// typed there is a mistake to point out, not a password step to open.
+	if kind != kindPhone && viaFrom(r) == "telegram" && s.telegramPhone() {
+		s.renderLoginView(w, r, http.StatusBadRequest, loginView{
+			Next: next, Identifier: typed, Via: "telegram",
+			PhoneError: "That phone number does not look right.",
+		})
+		return
+	}
 
 	switch kind {
 	case kindUnknown:
@@ -517,12 +540,15 @@ func (s *Server) renderLoginView(w http.ResponseWriter, r *http.Request, status 
 		"Sms":          s.sms != nil,
 		"Countries":    s.cfg.Sms.Countries,
 		"TelegramCode": s.cfg.Sms.Telegram || s.cfg.Sms.TelegramRoute != "",
-		"Via":          v.Via,
-		"Country":      v.Country,
-		"Phone":        v.Phone,
-		"PhoneError":   v.PhoneError,
-		"PhoneNotice":  v.PhoneNotice,
-		"CodeSent":     v.CodeSent,
+		// Signing in with Telegram is a number and a code Telegram delivers,
+		// wherever the gateway can hand a code to Telegram for a number.
+		"TelegramPhone": s.telegramPhone(),
+		"Via":           v.Via,
+		"Country":       v.Country,
+		"Phone":         v.Phone,
+		"PhoneError":    v.PhoneError,
+		"PhoneNotice":   v.PhoneNotice,
+		"CodeSent":      v.CodeSent,
 		// The email-code offer on the password step exists only where a relay is
 		// configured, on the same terms as the phone field.
 		"Mail":        s.mail != nil,
