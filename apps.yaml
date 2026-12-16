@@ -100,6 +100,15 @@ scopes:
   offline: Stay signed in when you are away
 
 apps:
+  - id: nabu-desktop-commander
+    name: Nabu Desktop Commander
+    description: Authorized computer workspace and device status
+    url: https://link.nabuxai.com
+    redirect_uris:
+      - https://link.nabuxai.com/auth/nabu/callback
+    scopes: [openid, profile]
+    secret_env: NABUAUTH_SECRET_NABU_DESKTOP_COMMANDER
+
   - id: nabumotion
     name: NabuMotion
     description: AI animation and video rendering studio
