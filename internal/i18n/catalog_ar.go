@@ -235,4 +235,5 @@ var ar = map[string]string{
 	"Bale, Eitaa, Rubika, Soroush Plus and Gap bots for Nabux MCP clients": "روبوتات بله وإيتا وروبيكا وسروش بلس وگپ لعملاء MCP في نابوكس",
 	"Change": "تغيير",
 	"AI animation and video rendering studio": "استوديو ذكاء اصطناعي للرسوم المتحركة وتصيير الفيديو",
+	"The unified Nabu system, in beta": "نظام نابو الموحّد، نسخة تجريبية",
 }
