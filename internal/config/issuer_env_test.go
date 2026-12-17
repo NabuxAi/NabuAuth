@@ -43,6 +43,10 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 			t.Errorf("app %q is confidential but names no secret_env", app.ID)
 		}
 		for _, uri := range app.RedirectURIs {
+			// Dedicated third-party OAuth client: only the exact documented callback is allowed.
+			if app.ID == "nabu-commander-chatgpt" && app.Public && uri == "https://chatgpt.com/connector_platform_oauth_redirect" {
+				continue
+			}
 			if store.RedirectIsInterceptable(uri) {
 				continue
 			}
