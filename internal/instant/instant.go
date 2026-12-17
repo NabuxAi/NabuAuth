@@ -185,13 +185,31 @@ func IsNever(path string) bool {
 	return false
 }
 
+// IsNavigation reports whether this request loads a page — a document or a
+// frame — rather than something a page loads. A request without
+// Sec-Fetch-Dest comes from a browser too old to say, and counts as a page:
+// that is the side a refusal can afford to err on.
+func IsNavigation(r *http.Request) bool {
+	switch strings.ToLower(strings.TrimSpace(r.Header.Get("Sec-Fetch-Dest"))) {
+	case "", "document", "iframe", "frame":
+		return true
+	}
+	return false
+}
+
 // Refuses reports whether this early load has to wait for the click.
+//
+// Only the page itself is refused, never what it loads. A prerendered sign-in
+// page sends "Sec-Purpose: prefetch;prerender" on every request it makes while
+// hidden — /static/app.css, its fonts and scripts, any fetch() — and only its
+// own navigation says Sec-Fetch-Dest: document. Refusing those would hand the
+// click a page without its stylesheet.
 func Refuses(r *http.Request) bool {
-	if !IsSpeculative(r) {
+	if !IsSpeculative(r) || !IsNavigation(r) {
 		return false
 	}
-	// Only a page can be loaded early. A browser never speculates a POST, but
-	// whatever claims to is not one.
+	// A page is loaded early with a GET. A navigation that claims to be early
+	// and posts is not one the rules made.
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return true
 	}
@@ -207,7 +225,7 @@ func Refuses(r *http.Request) bool {
 	return false
 }
 
-// Refuse is the server's half: an early load of an address on Never (or one
+// Refuse is the server's half: the early load of a page on Never (or of one
 // carrying a NeverQuery parameter) is answered before anything else runs — no
 // session is read, no cookie written, no row touched — and the click makes the
 // real request. It guards against the links the rules did not foresee,

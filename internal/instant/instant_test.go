@@ -67,6 +67,52 @@ func TestEveryWayABrowserSaysEarlyIsHeard(t *testing.T) {
 	}
 }
 
+// A prerendered page sends Sec-Purpose on everything it loads while hidden —
+// its stylesheet, fonts, scripts, its own fetch() calls and their POSTs — and
+// only its own navigation says Sec-Fetch-Dest: document. Refusing the rest
+// would hand the click a broken page.
+func TestOnlyThePageItselfIsRefusedNeverWhatItLoads(t *testing.T) {
+	ran := false
+	h := Refuse(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ran = true
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	cases := []struct {
+		method, target, dest string
+		refused              bool
+	}{
+		{http.MethodGet, "/static/app.css", "style", false},
+		{http.MethodGet, "/static/fonts/x.woff2", "font", false},
+		{http.MethodGet, "/static/nabu.js", "script", false},
+		{http.MethodGet, "/api/v1/user", "empty", false},
+		{http.MethodPost, "/oauth/token", "empty", false},
+		{http.MethodGet, "/static/app.css", "document", true},
+		{http.MethodGet, "/static/app.css", "", true},
+		{http.MethodGet, "/oauth/logout", "document", true},
+		{http.MethodGet, "/oauth/logout", "iframe", true},
+		{http.MethodGet, "/oauth/authorize?client_id=x", "frame", true},
+		{http.MethodPost, "/logout", "document", true},
+		{http.MethodGet, "/login", "document", false},
+	}
+	for _, c := range cases {
+		ran = false
+		r := httptest.NewRequest(c.method, c.target, nil)
+		r.Header.Set("Sec-Purpose", "prefetch;prerender")
+		if c.dest != "" {
+			r.Header.Set("Sec-Fetch-Dest", c.dest)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if c.refused && (w.Code != http.StatusServiceUnavailable || ran) {
+			t.Errorf("%s %s (dest %q) = %d, handler ran %v; the early load of a page there must be refused", c.method, c.target, c.dest, w.Code, ran)
+		}
+		if !c.refused && (w.Code != http.StatusOK || !ran) {
+			t.Errorf("%s %s (dest %q) = %d; a prerendered page loading this must get it", c.method, c.target, c.dest, w.Code)
+		}
+	}
+}
+
 func TestRefusedBeforeTheHandlerRuns(t *testing.T) {
 	ran := false
 	h := Refuse(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

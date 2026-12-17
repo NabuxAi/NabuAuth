@@ -20,7 +20,8 @@ import (
 // hold that none of those happens before the click, and that pages are still
 // served to an early load.
 
-// earlyGet makes the request Chrome makes while the pointer rests on a link.
+// earlyGet makes the request Chrome makes while the pointer rests on a link:
+// the page's own navigation, marked as early.
 func earlyGet(t *testing.T, client *http.Client, target, purpose string) *http.Response {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, target, nil)
@@ -28,6 +29,7 @@ func earlyGet(t *testing.T, client *http.Client, target, purpose string) *http.R
 		t.Fatal(err)
 	}
 	req.Header.Set("Sec-Purpose", purpose)
+	req.Header.Set("Sec-Fetch-Dest", "document")
 	resp, err := client.Do(req)
 	if err != nil {
 		t.Fatalf("early load of %s: %v", target, err)
@@ -92,6 +94,52 @@ func TestAnEarlyLoadIsRefusedBeforeTheSessionIsRead(t *testing.T) {
 			assertRefused(t, rec.Result(), target+" ("+purpose+")")
 		}
 	}
+}
+
+// A prerendered sign-in page loads its stylesheet, fonts and scripts while
+// hidden, each with the same Sec-Purpose as the page. They are served — /static
+// is on Never only as a page — or the click would show the page unstyled.
+func TestAPrerenderedPageGetsItsStylesheetAndScripts(t *testing.T) {
+	kid, pem, err := tokens.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := tokens.NewKeyring([]struct{ KID, PEM string }{{kid, pem}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, err := New(&config.Config{
+		Server: config.Server{Issuer: "http://nabuauth.test"},
+		Scopes: config.DefaultScopes,
+	}, nil, keys, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := srv.Handler()
+
+	for _, c := range []struct{ target, dest string }{
+		{"/static/app.css", "style"},
+		{"/static/nabu.js", "script"},
+		{"/static/telegram-popup.js", "script"},
+		{"/oauth/jwks.json", "empty"},
+	} {
+		req := httptest.NewRequest(http.MethodGet, c.target, nil)
+		req.Header.Set("Sec-Purpose", "prefetch;prerender")
+		req.Header.Set("Sec-Fetch-Dest", c.dest)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Errorf("a prerendered page's %s request for %s = %d, want it served", c.dest, c.target, rec.Code)
+		}
+	}
+
+	// The same address loaded early as a page is still refused.
+	req := httptest.NewRequest(http.MethodGet, "/static/app.css", nil)
+	req.Header.Set("Sec-Purpose", "prefetch;prerender")
+	req.Header.Set("Sec-Fetch-Dest", "document")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	assertRefused(t, rec.Result(), "/static/app.css as a page")
 }
 
 func TestAnEarlyLoadOfSignOutLeavesTheVisitorSignedIn(t *testing.T) {
