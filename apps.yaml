@@ -99,6 +99,11 @@ scopes:
   wallet.write: Charge your wallet for the usage you incur
   offline: Stay signed in when you are away
   'commander:control': Execute explicitly authorized desktop actions
+  'commander:terminal': Execute explicitly approved local commands
+  'commander:input': Send locally approved desktop input
+  'commander:screenshot': Capture an explicitly approved desktop image
+  'commander:files': Access explicitly approved workspace files
+  'commander:audio': Control explicitly approved device audio
 
 apps:
   - id: nabumotion
@@ -131,7 +136,7 @@ apps:
     redirect_uris:
       - https://chatgpt.com/connector_platform_oauth_redirect
       - https://claude.ai/api/mcp/auth_callback
-    scopes: [openid, profile, 'commander:control']
+    scopes: [openid, profile, 'commander:control', 'commander:terminal', 'commander:input', 'commander:screenshot', 'commander:files', 'commander:audio']
 
   - id: nabu-commander-introspection
     name: Nabu Commander Token Verifier
