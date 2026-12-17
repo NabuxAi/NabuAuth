@@ -271,7 +271,7 @@ apps:
     hidden: true
     redirect_uris:
       - nabupilot://auth
-    scopes: [openid, profile, email, offline]
+    scopes: [openid, profile, email, wallet, offline]
 
   - id: nabuchat
     name: NabuChat
