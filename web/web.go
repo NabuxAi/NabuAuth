@@ -9,6 +9,7 @@ import (
 	"io/fs"
 
 	"nabuauth/internal/i18n"
+	"nabuauth/internal/instant"
 )
 
 //go:embed templates/*.html
@@ -38,6 +39,9 @@ var funcs = template.FuncMap{
 	// {{t $.Lang "Continue to %s" .Name}}. $ rather than . so it works inside
 	// with and range blocks, where . is something else.
 	"t": func(lang, msg string, args ...any) string { return i18n.T(lang, msg, args...) },
+	// instantRules is the speculation rules for a kind of page, from the one
+	// list in internal/instant: {{instantRules "sign-in"}}.
+	"instantRules": instant.Rules,
 	// initials renders an avatar fallback from a display name.
 	"initials": func(name string) string {
 		out := []rune{}

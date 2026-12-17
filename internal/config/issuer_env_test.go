@@ -43,8 +43,10 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 			t.Errorf("app %q is confidential but names no secret_env", app.ID)
 		}
 		for _, uri := range app.RedirectURIs {
-			// Dedicated third-party OAuth client: only the exact documented callback is allowed.
-			if app.ID == "nabu-commander-chatgpt" && app.Public && uri == "https://chatgpt.com/connector_platform_oauth_redirect" {
+			// Nabu Commander's cloud gateway is reached from third-party MCP
+			// clients, so its public client returns to their exact documented
+			// callbacks, not to its own origin.
+			if app.ID == "nabu-commander-chatgpt" && app.Public && commanderClientCallbacks[uri] {
 				continue
 			}
 			if store.RedirectIsInterceptable(uri) {
@@ -72,6 +74,13 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 			}
 		}
 	}
+}
+
+// commanderClientCallbacks are the MCP clients' own OAuth callbacks that the
+// Commander cloud client may return to: ChatGPT's and Claude's.
+var commanderClientCallbacks = map[string]bool{
+	"https://chatgpt.com/connector_platform_oauth_redirect": true,
+	"https://claude.ai/api/mcp/auth_callback":               true,
 }
 
 // iranNabuCRMRedirects are the callbacks of the Iran-hosted NabuCRM/NabuPay
