@@ -7,6 +7,7 @@ registered in `apps.yaml`. That list, and nothing else, is what works today:
 
 <!-- registered-apps:begin -->
 - NabuMotion
+- Nabu Commander Cloud
 - Nabu beta
 - NabuGate AI
 - NabuDesk

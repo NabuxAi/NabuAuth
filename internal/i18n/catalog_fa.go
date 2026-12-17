@@ -234,6 +234,7 @@ var fa = map[string]string{
 	"Every social account in one place for Nabux MCP clients":              "همهٔ حساب\u200cهای شبکه\u200cهای اجتماعی در یک جا برای کلاینت\u200cهای MCP ناباکس",
 	"Bale, Eitaa, Rubika, Soroush Plus and Gap bots for Nabux MCP clients": "بات\u200cهای بله، ایتا، روبیکا، سروش پلاس و گپ برای کلاینت\u200cهای MCP ناباکس",
 	"Change": "تغییر",
-	"AI animation and video rendering studio": "استودیوی هوش مصنوعی برای انیمیشن و رندر ویدیو",
-	"The unified Nabu system, in beta": "سیستم یکپارچهٔ نابو، نسخهٔ آزمایشی",
+	"AI animation and video rendering studio":                      "استودیوی هوش مصنوعی برای انیمیشن و رندر ویدیو",
+	"The unified Nabu system, in beta":                             "سیستم یکپارچهٔ نابو، نسخهٔ آزمایشی",
+	"Connect ChatGPT and Claude to your authorized Nabu computers": "اتصال ChatGPT و Claude به رایانه‌های مجازِ نابوی شما",
 }

@@ -117,6 +117,21 @@ apps:
       - http://127.0.0.1:47392/auth/nabu/callback
     scopes: [openid, profile, email]
 
+  # Nabu Commander's cloud MCP gateway (link.nabuxai.com/mcp) puts a person's
+  # enrolled computers in front of MCP clients. The gateway accepts only tokens
+  # issued to this client, so every client app shares it: one exact callback per
+  # app. Public, so PKCE is required.
+  - id: nabu-commander-chatgpt
+    name: Nabu Commander Cloud
+    description: Connect ChatGPT and Claude to your authorized Nabu computers
+    url: https://link.nabuxai.com
+    public: true
+    hidden: true
+    redirect_uris:
+      - https://chatgpt.com/connector_platform_oauth_redirect
+      - https://claude.ai/api/mcp/auth_callback
+    scopes: [openid, profile]
+
   - id: nabu-beta
     name: Nabu beta
     description: The unified Nabu system, in beta
