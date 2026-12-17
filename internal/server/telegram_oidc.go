@@ -24,7 +24,8 @@ const telegramOIDCIssuer = "https://oauth.telegram.org"
 const telegramOIDCCookie = "nabuauth_telegram_oidc"
 
 type telegramOIDCFlow struct {
- State, Verifier, Nonce, Next, Mode, LinkUser string
+ State, Verifier, Nonce, Next, Mode string
+ LinkUser int64
  Popup bool
  Expires int64
 }
