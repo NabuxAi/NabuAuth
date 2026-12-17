@@ -98,8 +98,28 @@ scopes:
   wallet: Read your wallet balance and activity
   wallet.write: Charge your wallet for the usage you incur
   offline: Stay signed in when you are away
+  'commander:control': Execute explicitly authorized desktop actions
 
 apps:
+  - id: nabu-commander-chatgpt
+    name: Nabu Commander Cloud
+    description: Connect ChatGPT to explicitly authorized Nabu computers
+    url: https://link.nabuxai.com
+    public: true
+    hidden: true
+    redirect_uris:
+      - https://chatgpt.com/connector_platform_oauth_redirect
+    scopes: [openid, profile, 'commander:control']
+
+  - id: nabu-commander-introspection
+    name: Nabu Commander Token Verifier
+    hidden: true
+    url: https://link.nabuxai.com
+    redirect_uris:
+      - https://link.nabuxai.com/auth/nabu/callback
+    scopes: [openid]
+    secret_env: NABUAUTH_SECRET_COMMANDER_INTROSPECTION
+
   - id: nabumotion
     name: NabuMotion
     description: AI animation and video rendering studio
