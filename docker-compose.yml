@@ -23,6 +23,7 @@ services:
       NABUAUTH_SECRET_RASAD: ${NABUAUTH_SECRET_RASAD}
       NABUAUTH_SECRET_IMAGEN: ${NABUAUTH_SECRET_IMAGEN}
       NABUAUTH_SECRET_NABURENT: ${NABUAUTH_SECRET_NABURENT}
+      NABUAUTH_SECRET_COMMANDER_INTROSPECTION: ${NABUAUTH_SECRET_COMMANDER_INTROSPECTION:-}
       # The SMS gateway that carries one-time codes. Both are needed: without
       # them the phone field is simply not offered, which is the intended
       # behaviour for a deployment that has no gateway — but a deployment that
