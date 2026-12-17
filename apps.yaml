@@ -108,6 +108,13 @@ apps:
     public: true
     redirect_uris:
       - https://motion.nabuxai.com/auth/nabu/callback
+      # The desktop app (NabuMotion for Mac and Windows) signs in through the
+      # system browser and catches the code on a loopback port it opens only
+      # for the sign-in. Matching is exact, so each port is listed; the app
+      # takes the first one that is free. Loopback can be answered by any
+      # process on the machine, which is why PKCE (S256) is enforced for it.
+      - http://127.0.0.1:47391/auth/nabu/callback
+      - http://127.0.0.1:47392/auth/nabu/callback
     scopes: [openid, profile, email]
 
   - id: nabu-beta
