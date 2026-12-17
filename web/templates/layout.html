@@ -1,4 +1,6 @@
-{{/* The document head every page shares. */}}
+{{/* The document head every page shares, up to the instant-pages partial:
+     "head" and "auth-head" draw it with their kind of page and close the
+     head. */}}
 {{define "doc-open"}}<!doctype html>
 <html lang="{{.Lang}}" dir="{{.Dir}}">
 <head>
@@ -11,8 +13,19 @@
   <title>{{.Title}} — NabuAuth</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
-</head>
 {{end}}
+
+{{/* Pages that open the moment they are clicked, from the browser alone
+     (internal/instant): the next page is loaded before the click (Speculation
+     Rules), and the old page crossfades into the new one (cross-document View
+     Transitions). A browser that knows neither ignores both. The crossfade is
+     inline so it never waits on app.css, and a transition runs only when the
+     page left and the page arrived both ask for it — so every document draws
+     this, and web/instant_test.go fails one that does not. Not for a reader
+     who asked for less motion. The dot is the kind of page: instant.SignIn or
+     instant.Account. */}}
+{{define "instant-pages"}}<style data-instant-pages>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.18s;animation-timing-function:cubic-bezier(.16,1,.3,1)}}</style>
+  <script type="speculationrules">{{instantRules .}}</script>{{end}}
 
 {{/* The Nabu mark: one drawing for the wordmark, the favicon and the pairing
      beside an app's mark. */}}
@@ -22,6 +35,8 @@
 
 {{/* Account pages: the dashboard and the admin screens. */}}
 {{define "head"}}{{template "doc-open" .}}
+  {{template "instant-pages" "account"}}
+</head>
 <body class="page">
 <div class="shell">
   <header class="shell-top">{{template "wordmark" .}}</header>
@@ -48,6 +63,8 @@
      the one thing to do on the other — and one column on a phone, where the
      ecosystem half is left out and the wordmark heads the form. */}}
 {{define "auth-head"}}{{template "doc-open" .}}
+  {{template "instant-pages" "sign-in"}}
+</head>
 <body class="auth-body">
 <a class="skip" href="#main">{{t $.Lang "Skip to the form"}}</a>
 <div class="auth-split">

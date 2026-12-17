@@ -80,6 +80,19 @@ apps.local.yaml          # همان برای توسعهٔ محلی
   با `wallet.write` روشنش نکن.
 - **`brand` در `apps.yaml` اختیاری است** و فقط از `config.Brands`؛ علامتِ پلتفرم را
   کنارِ نامِ اپ در صفحهٔ ورود می‌کشد (`web/templates/brand.html`).
+- **صفحه‌ها پیش از کلیک بار می‌شوند (`internal/instant`).** هر صفحه در `<head>`
+  قاعده‌های Speculation Rules و crossfadeِ View Transitions را می‌کشد (`instant-pages`
+  در `layout.html`؛ `web/instant_test.go` صفحه‌ای را که نکشد رد می‌کند). صفحه‌های ورود
+  با hover پیش‌رندر می‌شوند و صفحه‌های حساب (داشبورد، ادمین) فقط با فشردنِ لینک.
+  **هر GETِ تازه‌ای که کاری می‌کند** — کد صادر می‌کند، سشن را می‌بندد، کوکی می‌نویسد،
+  سفری را شروع می‌کند — باید در `instant.Never` بیاید (یا اگر کار را query می‌کند، در
+  `instant.NeverQuery`)؛ `instant.Refuse` همان فهرست را روی سرور می‌خواند و بارِ
+  زودهنگام را پیش از خواندنِ سشن با 503 رد می‌کند. فقط بارِ خودِ صفحه رد می‌شود
+  (`Sec-Fetch-Dest` برابر `document`، `iframe`، `frame` یا خالی)، نه آنچه صفحهٔ
+  پیش‌رندرشده بار می‌کند: CSS و فونت و اسکریپت و fetchِ آن هم همان `Sec-Purpose` را
+  دارند و ردشان صفحه را بی‌استایل به کلیک می‌دهد. قاعده‌ها `template.HTML` اند نه
+  `template.JS`: html/template اسکریپتِ `speculationrules` را جاوااسکریپت نمی‌داند،
+  `template.JS` را HTML-escape می‌کند و JSON می‌شکند.
 
 ## ساختِ حساب
 - ثبت‌نامِ آزاد با `NABUAUTH_ALLOW_REGISTRATION` کنترل می‌شود؛ خاموش یعنی همهٔ

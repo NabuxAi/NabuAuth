@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"nabuauth/internal/config"
+	"nabuauth/internal/instant"
 )
 
 // appView is what the sign-in pages need to draw an app: its name, its mark
@@ -143,6 +144,11 @@ func (s *Server) markSignedOut(w http.ResponseWriter) {
 }
 
 func (s *Server) takeSignedOut(w http.ResponseWriter, r *http.Request) bool {
+	// A sign-in page loaded before the click may never be shown, and taking
+	// the note there would leave the real one without it.
+	if instant.IsSpeculative(r) {
+		return false
+	}
 	c, err := r.Cookie(signedOutCookie)
 	if err != nil || c.Value == "" {
 		return false

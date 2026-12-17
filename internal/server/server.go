@@ -16,6 +16,7 @@ import (
 
 	"nabuauth/internal/config"
 	"nabuauth/internal/i18n"
+	"nabuauth/internal/instant"
 	"nabuauth/internal/mail"
 	"nabuauth/internal/mcp"
 	"nabuauth/internal/sms"
@@ -211,7 +212,10 @@ func (s *Server) Handler() http.Handler {
 		}
 	}
 
-	return s.recover(s.limitBody(s.cors(s.rememberLang(mux))))
+	// instant.Refuse sits outside everything that reads the session or writes
+	// a cookie (rememberLang among them): an early load of an address that
+	// does something on a GET is refused before any of it runs.
+	return s.recover(instant.Refuse(s.limitBody(s.cors(s.rememberLang(mux)))))
 }
 
 // recover turns a handler panic into a 500 instead of killing the process and
