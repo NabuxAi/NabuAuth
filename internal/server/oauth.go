@@ -56,6 +56,18 @@ func SyncApps(ctx context.Context, cfg *config.Config, st *store.Store, log *slo
 
 // ---------------------------------------------------------------- discovery
 
+// The dedicated Commander client has exactly one permitted resource. This
+// binding is immutable across authorization codes and refresh tokens.
+const commanderOAuthClient = "nabu-commander-chatgpt"
+const commanderOAuthResource = "https://link.nabuxai.com/mcp"
+
+func validCommanderResource(clientID string, values url.Values, allowOmitted bool) bool {
+ if clientID != commanderOAuthClient { return true }
+ resources := values["resource"]
+ if len(resources)==0 { return allowOmitted }
+ return len(resources)==1 && resources[0]==commanderOAuthResource
+}
+
 func (s *Server) handleDiscovery(w http.ResponseWriter, _ *http.Request) {
 	iss := s.cfg.Server.Issuer
 	scopes := make([]string, 0, len(s.cfg.Scopes))
@@ -64,6 +76,7 @@ func (s *Server) handleDiscovery(w http.ResponseWriter, _ *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"issuer":                                iss,
+		"authorization_response_iss_parameter_supported": true,
 		"authorization_endpoint":                iss + "/oauth/authorize",
 		"token_endpoint":                        iss + "/oauth/token",
 		"userinfo_endpoint":                     iss + "/oauth/userinfo",
@@ -104,6 +117,7 @@ type authRequest struct {
 	CodeChallenge   string
 	ChallengeMethod string
 	Prompt          string
+	Resource string
 }
 
 func (s *Server) parseAuthRequest(w http.ResponseWriter, r *http.Request, q url.Values) (authRequest, bool) {
@@ -138,10 +152,15 @@ func (s *Server) parseAuthRequest(w http.ResponseWriter, r *http.Request, q url.
 		CodeChallenge:   q.Get("code_challenge"),
 		ChallengeMethod: q.Get("code_challenge_method"),
 		Prompt:          q.Get("prompt"),
+		Resource: q.Get("resource"),
 	}
 
 	// Past this point the redirect URI is verified, so errors go back to the app
 	// as the spec requires.
+	if !validCommanderResource(clientID,q,false) {
+		s.redirectError(w,r,req,"invalid_target","unsupported Commander resource")
+		return authRequest{},false
+	}
 	if rt := q.Get("response_type"); rt != "code" {
 		s.redirectError(w, r, req, "unsupported_response_type", "only response_type=code is supported")
 		return authRequest{}, false
@@ -411,7 +430,7 @@ func (s *Server) issueCode(w http.ResponseWriter, r *http.Request, req authReque
 		s.redirectError(w, r, req, "server_error", "could not issue a code")
 		return
 	}
-	q := url.Values{"code": {code}}
+	q := url.Values{"code": {code}, "iss": {s.cfg.Server.Issuer}}
 	if req.State != "" {
 		q.Set("state", req.State)
 	}
@@ -419,7 +438,7 @@ func (s *Server) issueCode(w http.ResponseWriter, r *http.Request, req authReque
 }
 
 func (s *Server) redirectError(w http.ResponseWriter, r *http.Request, req authRequest, code, description string) {
-	q := url.Values{"error": {code}, "error_description": {description}}
+	q := url.Values{"error": {code}, "error_description": {description}, "iss": {s.cfg.Server.Issuer}}
 	if req.State != "" {
 		q.Set("state", req.State)
 	}
@@ -505,6 +524,10 @@ func (s *Server) grantAuthorizationCode(w http.ResponseWriter, r *http.Request) 
 		oauthError(w, http.StatusUnauthorized, "invalid_client", err.Error())
 		return
 	}
+	if !validCommanderResource(client.ClientID,r.PostForm,false) {
+		oauthError(w,http.StatusBadRequest,"invalid_target","unsupported Commander resource")
+		return
+	}
 	rawCode := r.PostFormValue("code")
 	if rawCode == "" {
 		oauthError(w, http.StatusBadRequest, "invalid_request", "code is required")
@@ -543,6 +566,10 @@ func (s *Server) grantRefreshToken(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.Header().Set("WWW-Authenticate", `Basic realm="nabuauth"`)
 		oauthError(w, http.StatusUnauthorized, "invalid_client", err.Error())
+		return
+	}
+	if !validCommanderResource(client.ClientID,r.PostForm,true) {
+		oauthError(w,http.StatusBadRequest,"invalid_target","unsupported Commander resource")
 		return
 	}
 	raw := r.PostFormValue("refresh_token")
@@ -645,11 +672,13 @@ func (s *Server) writeTokenResponse(w http.ResponseWriter, r *http.Request, clie
 	now := time.Now()
 	subject := strconv.FormatInt(user.ID, 10)
 	scopeStr := store.JoinList(scopes)
+	audience := client.ClientID
+	if client.ClientID == commanderOAuthClient { audience = commanderOAuthResource }
 
 	access, err := s.keys.Sign(tokens.Claims{
 		Issuer:    s.cfg.Server.Issuer,
 		Subject:   subject,
-		Audience:  client.ClientID,
+		Audience:  audience,
 		IssuedAt:  now.Unix(),
 		ExpiresAt: now.Add(s.accessTTL).Unix(),
 		TokenType: "access",
