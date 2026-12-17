@@ -18,6 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"nabuauth/internal/i18n"
+	"nabuauth/internal/instant"
 	"nabuauth/internal/sms"
 	"nabuauth/internal/store"
 )
@@ -623,6 +624,11 @@ func (s *Server) markWelcome(w http.ResponseWriter) {
 }
 
 func (s *Server) takeWelcome(w http.ResponseWriter, r *http.Request) bool {
+	// A page loaded before the click may never be shown, so it neither shows
+	// the one-time note nor uses it up.
+	if instant.IsSpeculative(r) {
+		return false
+	}
 	c, err := r.Cookie(welcomeCookie)
 	if err != nil || c.Value == "" {
 		return false
