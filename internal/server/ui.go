@@ -237,7 +237,7 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 // telegramPhone reports whether signing in with Telegram means a number and a
 // code: a gateway is configured and it has the Telegram Gateway route.
 func (s *Server) telegramPhone() bool {
-	return s.sms != nil && s.cfg.Sms.TelegramRoute != ""
+	return !s.cfg.Telegram.OIDCConfigured() && s.sms != nil && s.cfg.Sms.TelegramRoute != ""
 }
 
 // viaFrom is the road the visitor asked for the code on: "telegram", or empty

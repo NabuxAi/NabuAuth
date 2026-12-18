@@ -90,6 +90,8 @@ mail:
 # /setdomain in @BotFather, or Telegram refuses the login.
 telegram:
   bot_token_env: NABUAUTH_TELEGRAM_BOT_TOKEN
+  oidc_client_id_env: NABUAUTH_TELEGRAM_OIDC_CLIENT_ID
+  oidc_secret_env: NABUAUTH_TELEGRAM_OIDC_CLIENT_SECRET
 
 scopes:
   openid: Confirm your Nabu identity

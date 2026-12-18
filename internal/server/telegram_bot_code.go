@@ -129,7 +129,7 @@ type telegramCodeUpdate struct {
 // Existing webhooks are not replaced. A conflicting consumer stops this
 // worker instead of attempting to take control of the bot.
 func (s *Server) StartTelegramBotCodes(ctx context.Context) {
-	if s.telegramBot != nil || !s.cfg.Telegram.Configured() {
+	if s.telegramBot != nil || s.cfg.Telegram.OIDCConfigured() || s.cfg.Telegram.BotID()=="" {
 		return
 	}
 	b := &telegramCodeBot{token: s.cfg.Telegram.BotToken(), client: &http.Client{
@@ -438,6 +438,7 @@ func (s *Server) renderTelegramCodePage(w http.ResponseWriter, r *http.Request, 
 	})
 }
 func (s *Server) handleTelegramBotCodeVerify(w http.ResponseWriter, r *http.Request) {
+ if s.cfg.Telegram.OIDCConfigured(){http.Error(w,"Legacy Telegram login disabled",http.StatusGone);return}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	if !s.cfg.Telegram.Configured() {
