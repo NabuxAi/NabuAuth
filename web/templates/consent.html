@@ -25,6 +25,7 @@
     <input type="hidden" name="redirect_uri" value="{{.Request.RedirectURI}}">
     <input type="hidden" name="response_type" value="code">
     <input type="hidden" name="scope" value="{{.RawScope}}">
+    {{if .Request.Resource}}<input type="hidden" name="resource" value="{{.Request.Resource}}">{{end}}
     <input type="hidden" name="state" value="{{.Request.State}}">
     <input type="hidden" name="nonce" value="{{.Request.Nonce}}">
     <input type="hidden" name="code_challenge" value="{{.Request.CodeChallenge}}">

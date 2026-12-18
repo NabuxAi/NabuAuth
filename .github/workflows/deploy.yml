@@ -1,24 +1,51 @@
 name: Deploy
 
-# Nothing in this repository deployed it. A survey of twelve repositories in
-# this fleet found none with a deployment workflow, so every merged change sat
-# in main until somebody pressed a button by hand.
-#
-# This repository has no CI workflow, so there is nothing to wait for.
-# Deploying straight from a push is worse than deploying after tests
-# and far better than never deploying, which is what happens today.
-
+# Test pull requests and main before allowing the existing Coolify deployment.
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-nabuauth
+  group: nabuauth-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Go tests and OAuth integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nabuauth_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: nabuauth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nabuauth_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NABUAUTH_TEST_DATABASE_URL: postgres://nabuauth_test:test-only@127.0.0.1:5432/nabuauth_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -p 1 ./...
+      - run: go vet ./...
+      - run: go build ./cmd/nabuauth
   deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     name: Deploy to Coolify
     runs-on: ubuntu-24.04
     timeout-minutes: 20
