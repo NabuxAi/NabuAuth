@@ -6,6 +6,7 @@ One account at `auth.nabuxai.com` signs a user in to every application
 registered in `apps.yaml`. That list, and nothing else, is what works today:
 
 <!-- registered-apps:begin -->
+- Nabu Desktop Commander
 - NabuMotion
 - Nabu Commander Cloud
 - Nabu Commander Token Verifier
