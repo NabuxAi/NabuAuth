@@ -85,10 +85,11 @@ type Sms struct {
 	// TelegramRoute is the gateway route that delivers the code to the number
 	// itself over Telegram (NabuSms's otp-telegram-gateway, which speaks
 	// Telegram's Gateway API): any number held by a Telegram account, with no
-	// bot chat needed. This is an optional delivery route for ordinary
-	// phone-number OTP sign-in only. Telegram account sign-in always uses
-	// Telegram's own authorization page and never requires a NabuAuth phone
-	// form.
+	// bot chat needed. Set, the Telegram button asks for a mobile number and
+	// the code arrives in Telegram: no oauth.telegram.org (which Iran filters)
+	// and no confirming the sign-in inside Telegram. "Send it with Telegram" on
+	// the SMS step reaches people who never opened the bot as well. Empty keeps
+	// the button on Telegram's own login page.
 	TelegramRoute string `yaml:"telegram_route"`
 
 	// Text is the message body used on the international route, where there are
@@ -188,6 +189,8 @@ func (m Mail) Configured() bool { return m.Host != "" && m.From != "" }
 // deployment's host in @BotFather (/setdomain), or Telegram refuses the login.
 type Telegram struct {
 	BotTokenEnv string `yaml:"bot_token_env"`
+	OIDCClientIDEnv string `yaml:"oidc_client_id_env"`
+	OIDCSecretEnv string `yaml:"oidc_secret_env"`
 }
 
 // BotToken is the token, or "" when the variable is unset.
@@ -210,7 +213,12 @@ func (t Telegram) BotID() string {
 
 // Configured reports whether a Telegram sign-in can be offered. A button that
 // leads to a login Telegram will refuse is worse than no button.
-func (t Telegram) Configured() bool { return t.BotID() != "" }
+func (t Telegram) OIDCClientID() string { return strings.TrimSpace(os.Getenv(t.OIDCClientIDEnv)) }
+func (t Telegram) OIDCSecret() string { return strings.TrimSpace(os.Getenv(t.OIDCSecretEnv)) }
+func (t Telegram) OIDCConfigured() bool {
+ return regexp.MustCompile("^[0-9]{1,20}$").MatchString(t.OIDCClientID()) && t.OIDCSecret()!=""
+}
+func (t Telegram) Configured() bool { return t.OIDCConfigured() || t.BotID() != "" }
 
 // ApplyDefaults fills in everything the mail block does not have to say.
 // Exported because Load is not the only way a Config is built — a caller

@@ -169,6 +169,18 @@ func decodeBase64Any(s string) ([]byte, error) {
 
 // handleTelegramStart sends the browser to Telegram to sign in.
 func (s *Server) handleTelegramStart(w http.ResponseWriter, r *http.Request) {
+ if s.cfg.Telegram.OIDCConfigured(){s.startTelegramOIDC(w,r,telegramFlow{Mode:"signin",Next:safeTelegramNext(r.URL.Query().Get("next")),Popup:r.URL.Query().Get("popup")=="1"});return}
+	// Where the gateway can hand a code to Telegram, signing in with Telegram is
+	// the number form; an old link or an app's own button that still points here
+	// lands there too. Only an explicit request for Telegram's page goes on.
+	if s.telegramPhone() && r.URL.Query().Get("method") != "official" {
+		target := "/login?via=telegram"
+		if next := safeNext(r.URL.Query().Get("next")); next != "" {
+			target += "&next=" + url.QueryEscape(next)
+		}
+		http.Redirect(w, r, target, http.StatusFound)
+		return
+	}
 	if !s.cfg.Telegram.Configured() {
 		s.telegramUnavailable(w, r)
 		return
@@ -200,7 +212,8 @@ func (s *Server) handleTelegramLink(w http.ResponseWriter, r *http.Request) {
 		s.telegramUnavailable(w, r)
 		return
 	}
-	s.leaveForTelegram(w, r, telegramFlow{Mode: "link"})
+	if s.cfg.Telegram.OIDCConfigured(){s.startTelegramOIDC(w,r,telegramFlow{Mode:"link"});return}
+ s.leaveForTelegram(w, r, telegramFlow{Mode: "link"})
 }
 
 func (s *Server) leaveForTelegram(w http.ResponseWriter, r *http.Request, flow telegramFlow) {
@@ -258,6 +271,7 @@ func (s *Server) clearTelegramFlow(w http.ResponseWriter) {
 // in the fragment, out of the server's reach, so this page hands it back by
 // form post with the flow's nonce.
 func (s *Server) handleTelegramReturn(w http.ResponseWriter, r *http.Request) {
+ if s.cfg.Telegram.OIDCConfigured(){s.finishTelegramOIDC(w,r);return}
 	flow, ok := readTelegramFlow(r)
 	if !ok {
 		s.renderLogin(w, r, http.StatusBadRequest, "", "", "That sign-in has expired. Please try again.")
@@ -291,6 +305,7 @@ func (s *Server) handleTelegramComplete(w http.ResponseWriter, r *http.Request) 
 // handleTelegramCallback checks the signed profile and signs in with it, or
 // connects it to the signed-in account.
 func (s *Server) handleTelegramCallback(w http.ResponseWriter, r *http.Request) {
+ if s.cfg.Telegram.OIDCConfigured(){http.Error(w,"Legacy Telegram login disabled",http.StatusGone);return}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return

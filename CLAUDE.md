@@ -80,6 +80,19 @@ apps.local.yaml          # همان برای توسعهٔ محلی
   با `wallet.write` روشنش نکن.
 - **`brand` در `apps.yaml` اختیاری است** و فقط از `config.Brands`؛ علامتِ پلتفرم را
   کنارِ نامِ اپ در صفحهٔ ورود می‌کشد (`web/templates/brand.html`).
+- **صفحه‌ها پیش از کلیک بار می‌شوند (`internal/instant`).** هر صفحه در `<head>`
+  قاعده‌های Speculation Rules و crossfadeِ View Transitions را می‌کشد (`instant-pages`
+  در `layout.html`؛ `web/instant_test.go` صفحه‌ای را که نکشد رد می‌کند). صفحه‌های ورود
+  با hover پیش‌رندر می‌شوند و صفحه‌های حساب (داشبورد، ادمین) فقط با فشردنِ لینک.
+  **هر GETِ تازه‌ای که کاری می‌کند** — کد صادر می‌کند، سشن را می‌بندد، کوکی می‌نویسد،
+  سفری را شروع می‌کند — باید در `instant.Never` بیاید (یا اگر کار را query می‌کند، در
+  `instant.NeverQuery`)؛ `instant.Refuse` همان فهرست را روی سرور می‌خواند و بارِ
+  زودهنگام را پیش از خواندنِ سشن با 503 رد می‌کند. فقط بارِ خودِ صفحه رد می‌شود
+  (`Sec-Fetch-Dest` برابر `document`، `iframe`، `frame` یا خالی)، نه آنچه صفحهٔ
+  پیش‌رندرشده بار می‌کند: CSS و فونت و اسکریپت و fetchِ آن هم همان `Sec-Purpose` را
+  دارند و ردشان صفحه را بی‌استایل به کلیک می‌دهد. قاعده‌ها `template.HTML` اند نه
+  `template.JS`: html/template اسکریپتِ `speculationrules` را جاوااسکریپت نمی‌داند،
+  `template.JS` را HTML-escape می‌کند و JSON می‌شکند.
 
 ## ساختِ حساب
 - ثبت‌نامِ آزاد با `NABUAUTH_ALLOW_REGISTRATION` کنترل می‌شود؛ خاموش یعنی همهٔ
@@ -169,6 +182,15 @@ apps.local.yaml          # همان برای توسعهٔ محلی
   می‌کند؛ مرورگرِ خودِ کاربر وارد می‌ماند.
 
 ## ورود با تلگرام (`internal/server/telegram.go`)
+- **دکمهٔ تلگرام یعنی شماره + کد، نه صفحهٔ ورودِ تلگرام** (تصمیمِ مالک، ۲۰۲۶-۱۲-۱۶).
+  وقتی `sms.telegram_route` تنظیم است (`NABUAUTH_SMS_TELEGRAM_ROUTE`، روتِ
+  `otp-telegram-gateway`ِ NabuSms که با Telegram Gateway API حرف می‌زند)، دکمه به
+  `/login?via=telegram` می‌رود: یک فیلدِ شماره، و کد را خودِ تلگرام در چتِ
+  Verification Codes به هر حسابی که آن شماره را دارد می‌رساند. حساب همان حسابِ
+  شماره است (`phone_codes`، `phone_verified`)، نه `telegram_id`. شماره‌ای که
+  تلگرام ندارد بی‌صدا کد را با SMS می‌گیرد. ویجتِ `oauth.telegram.org` (و تأییدِ
+  ورود داخلِ تلگرام) فقط روی استقراری می‌ماند که این روت را ندارد — PR #24 همین را
+  برعکس کرده بود و مالک ردش کرد؛ برنگردانش.
 - تلگرام OIDC نیست، پس جزوِ `login_methods` نیست. صفحهٔ `oauth.telegram.org` پروفایل
   را در **fragment** برمی‌گرداند، امضاشده با HMAC-SHA256 زیرِ SHA-256ِ توکنِ بات.
   توکن کلِ اعتماد است: فقط در env (`telegram.bot_token_env`)، و بی‌آن دکمه نمایش داده

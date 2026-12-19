@@ -234,5 +234,7 @@ var tr = map[string]string{
 	"Every social account in one place for Nabux MCP clients":              "Nabux MCP istemcileri için tüm sosyal hesaplar tek yerde",
 	"Bale, Eitaa, Rubika, Soroush Plus and Gap bots for Nabux MCP clients": "Nabux MCP istemcileri için Bale, Eitaa, Rubika, Soroush Plus ve Gap botları",
 	"Change": "Değiştir",
-	"AI animation and video rendering studio": "Yapay zekâ animasyon ve video işleme stüdyosu",
+	"AI animation and video rendering studio":                      "Yapay zekâ animasyon ve video işleme stüdyosu",
+	"The unified Nabu system, in beta":                             "Birleşik Nabu sistemi, beta sürümü",
+	"Connect ChatGPT and Claude to your authorized Nabu computers": "ChatGPT ve Claude’u yetkili Nabu bilgisayarlarınıza bağlayın",
 }

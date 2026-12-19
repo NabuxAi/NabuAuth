@@ -39,6 +39,49 @@ func TestAProviderHintSkipsTheSignInPageForTelegram(t *testing.T) {
 	assertNextIsTheAuthorizeRequestWithoutTheHint(t, loc)
 }
 
+// Where the gateway can hand a code to Telegram, an app's own "Continue with
+// Telegram" button lands on the number form, bot token or not — never on
+// Telegram's login page.
+func TestAProviderHintForTelegramOpensTheNumberFormWhereTheGatewayHasTheRoute(t *testing.T) {
+	t.Setenv("TEST_SMS_KEY", "test-sms-key")
+	gw := newFakeGateway(t)
+	for name, start := range map[string]func(t *testing.T) (string, *http.Client){
+		"route only": func(t *testing.T) (string, *http.Client) {
+			ts, _ := newTestServer(t, withTelegramRoute(gw))
+			return ts.URL, noFollowClient()
+		},
+		"route and bot": func(t *testing.T) (string, *http.Client) {
+			ts, _, newClient := telegramServer(t, withTelegramRoute(gw))
+			return ts.URL, newClient()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			base, client := start(t)
+
+			loc := authorizeLocation(t, client, base, authorizeQuery(url.Values{"provider": {"telegram"}}))
+			if loc.Path != "/login" || loc.Query().Get("via") != "telegram" {
+				t.Fatalf("provider=telegram went to %s, want /login?via=telegram", loc)
+			}
+			assertNextIsTheAuthorizeRequestWithoutTheHint(t, loc)
+
+			// An old link straight to /login/telegram lands on the same form.
+			resp, err := client.Get(base + "/login/telegram?next=" + url.QueryEscape("/dashboard"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			old, _ := resp.Location()
+			if resp.StatusCode != http.StatusFound || old == nil || old.Path != "/login" ||
+				old.Query().Get("via") != "telegram" || old.Query().Get("next") != "/dashboard" {
+				t.Fatalf("/login/telegram answered %d, location %v; want the number form", resp.StatusCode, old)
+			}
+		})
+	}
+	if gw.count() != 0 {
+		t.Fatal("following the hint sent a code before a number was typed")
+	}
+}
+
 func TestAProviderHintThisDeploymentCannotCompleteFallsBackToTheSignInPage(t *testing.T) {
 	cases := map[string]func(*config.Config){
 		// Listed in the file, secret nowhere: the trip would fail at the end.

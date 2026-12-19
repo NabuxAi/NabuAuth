@@ -23,6 +23,7 @@ services:
       NABUAUTH_SECRET_RASAD: ${NABUAUTH_SECRET_RASAD}
       NABUAUTH_SECRET_IMAGEN: ${NABUAUTH_SECRET_IMAGEN}
       NABUAUTH_SECRET_NABURENT: ${NABUAUTH_SECRET_NABURENT}
+      NABUAUTH_SECRET_COMMANDER_INTROSPECTION: ${NABUAUTH_SECRET_COMMANDER_INTROSPECTION:-}
       # The SMS gateway that carries one-time codes. Both are needed: without
       # them the phone field is simply not offered, which is the intended
       # behaviour for a deployment that has no gateway — but a deployment that
@@ -32,6 +33,8 @@ services:
       NABUAUTH_SMS_KEY: ${NABUAUTH_SMS_KEY}
       NABUAUTH_TELEGRAM_BOT_TOKEN: ${NABUAUTH_TELEGRAM_BOT_TOKEN:-}
       NABUAUTH_TELEGRAM_BOT_CODES: ${NABUAUTH_TELEGRAM_BOT_CODES:-false}
+      NABUAUTH_TELEGRAM_OIDC_CLIENT_ID: ${NABUAUTH_TELEGRAM_OIDC_CLIENT_ID:-8978434160}
+      NABUAUTH_TELEGRAM_OIDC_CLIENT_SECRET: ${NABUAUTH_TELEGRAM_OIDC_CLIENT_SECRET:-}
       # NabuCRM's intake door: every new account is reported there as a person
       # (NabuCRM docs/crm-intake.md). NABUGATE_SECRET must be the value NabuCRM
       # holds; while it is empty, reports queue in crm_outbox and wait.

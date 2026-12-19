@@ -90,6 +90,8 @@ mail:
 # /setdomain in @BotFather, or Telegram refuses the login.
 telegram:
   bot_token_env: NABUAUTH_TELEGRAM_BOT_TOKEN
+  oidc_client_id_env: NABUAUTH_TELEGRAM_OIDC_CLIENT_ID
+  oidc_secret_env: NABUAUTH_TELEGRAM_OIDC_CLIENT_SECRET
 
 scopes:
   openid: Confirm your Nabu identity
@@ -98,16 +100,24 @@ scopes:
   wallet: Read your wallet balance and activity
   wallet.write: Charge your wallet for the usage you incur
   offline: Stay signed in when you are away
+  'commander:control': Execute explicitly authorized desktop actions
+  'commander:terminal': Execute explicitly approved local commands
+  'commander:input': Send locally approved desktop input
+  'commander:screenshot': Capture an explicitly approved desktop image
+  'commander:files': Access explicitly approved workspace files
+  'commander:audio': Control explicitly approved device audio
 
 apps:
   - id: nabu-desktop-commander
     name: Nabu Desktop Commander
-    description: Authorized computer workspace and device status
+    description: Manage enrolled devices and their requests
+    icon: terminal
     url: https://link.nabuxai.com
+    badge: Commander
+    secret_env: NABUAUTH_SECRET_NABU_DESKTOP_COMMANDER
     redirect_uris:
       - https://link.nabuxai.com/auth/nabu/callback
     scopes: [openid, profile]
-    secret_env: NABUAUTH_SECRET_NABU_DESKTOP_COMMANDER
 
   - id: nabumotion
     name: NabuMotion
@@ -117,6 +127,48 @@ apps:
     public: true
     redirect_uris:
       - https://motion.nabuxai.com/auth/nabu/callback
+      # The desktop app (NabuMotion for Mac and Windows) signs in through the
+      # system browser and catches the code on a loopback port it opens only
+      # for the sign-in. Matching is exact, so each port is listed; the app
+      # takes the first one that is free. Loopback can be answered by any
+      # process on the machine, which is why PKCE (S256) is enforced for it.
+      - http://127.0.0.1:47391/auth/nabu/callback
+      - http://127.0.0.1:47392/auth/nabu/callback
+    scopes: [openid, profile, email]
+
+  # Nabu Commander's cloud MCP gateway (link.nabuxai.com/mcp) puts a person's
+  # enrolled computers in front of MCP clients. The gateway accepts only tokens
+  # issued to this client, so every client app shares it: one exact callback per
+  # app. Public, so PKCE is required.
+  - id: nabu-commander-chatgpt
+    name: Nabu Commander Cloud
+    description: Connect ChatGPT and Claude to your authorized Nabu computers
+    url: https://link.nabuxai.com
+    public: true
+    hidden: true
+    redirect_uris:
+      - https://chatgpt.com/connector_platform_oauth_redirect
+      - https://claude.ai/api/mcp/auth_callback
+    scopes: [openid, profile, 'commander:control', 'commander:terminal', 'commander:input', 'commander:screenshot', 'commander:files', 'commander:audio']
+
+  - id: nabu-commander-introspection
+    name: Nabu Commander Token Verifier
+    hidden: true
+    url: https://link.nabuxai.com
+    redirect_uris:
+      - https://link.nabuxai.com/auth/nabu/callback
+    scopes: [openid]
+    secret_env: NABUAUTH_SECRET_COMMANDER_INTROSPECTION
+
+  - id: nabu-beta
+    name: Nabu beta
+    description: The unified Nabu system, in beta
+    icon: squares-2x2
+    url: https://beta.nabuxai.com
+    public: true
+    hidden: true # by invitation, so it is not offered on everybody's launcher
+    redirect_uris:
+      - https://beta.nabuxai.com/auth/nabu/callback
     scopes: [openid, profile, email]
 
   - id: nabugate
@@ -247,7 +299,7 @@ apps:
     hidden: true
     redirect_uris:
       - nabupilot://auth
-    scopes: [openid, profile, email, offline]
+    scopes: [openid, profile, email, wallet, offline]
 
   - id: nabuchat
     name: NabuChat
@@ -314,6 +366,15 @@ apps:
       # makes it a registered origin, so its logout can return there through
       # post_logout_redirect_uri instead of hitting "Redirect not allowed".
       - https://os.nabuxai.com/auth/nabu/callback
+      # nabucrm.ir is the Iran install's own brand host (crm.nabuxai.ir only
+      # relays to it). Its sign-in still returns through the crm.nabuxai.ir
+      # callback, but signing out sends post_logout_redirect_uri=https://nabucrm.ir/,
+      # which is refused unless the host is a registered origin.
+      - https://nabucrm.ir/auth/nabu/callback
+      # www.nabucrm.ir and desk.nabuxai.ir are the same install too, and sign
+      # out to their own origin in the same way.
+      - https://www.nabucrm.ir/auth/nabu/callback
+      - https://desk.nabuxai.ir/auth/nabu/callback
     scopes: [openid, profile, email, offline]
     secret_env: NABUAUTH_SECRET_NABUCRM
 

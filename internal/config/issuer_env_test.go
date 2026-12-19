@@ -43,6 +43,12 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 			t.Errorf("app %q is confidential but names no secret_env", app.ID)
 		}
 		for _, uri := range app.RedirectURIs {
+			// Nabu Commander's cloud gateway is reached from third-party MCP
+			// clients, so its public client returns to their exact documented
+			// callbacks, not to its own origin.
+			if app.ID == "nabu-commander-chatgpt" && app.Public && commanderClientCallbacks[uri] {
+				continue
+			}
 			if store.RedirectIsInterceptable(uri) {
 				continue
 			}
@@ -70,12 +76,25 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 	}
 }
 
+// commanderClientCallbacks are the MCP clients' own OAuth callbacks that the
+// Commander cloud client may return to: ChatGPT's and Claude's.
+var commanderClientCallbacks = map[string]bool{
+	"https://chatgpt.com/connector_platform_oauth_redirect": true,
+	"https://claude.ai/api/mcp/auth_callback":               true,
+}
+
 // iranNabuCRMRedirects are the callbacks of the Iran-hosted NabuCRM/NabuPay
 // instance. They are not on the .com launcher origin, and they are listed on
 // purpose: the Iran deployment authenticates as client id nabucrm.
 var iranNabuCRMRedirects = map[string]bool{
 	"https://crm.nabuxai.ir/auth/nabu/callback": true,
 	"https://pay.nabuxai.ir/auth/nabu/callback": true,
+	// The same install on its own brand host; listed so signing out there may
+	// return there.
+	"https://nabucrm.ir/auth/nabu/callback": true,
+	// www.nabucrm.ir and desk.nabuxai.ir are the same install as well.
+	"https://www.nabucrm.ir/auth/nabu/callback":  true,
+	"https://desk.nabuxai.ir/auth/nabu/callback": true,
 }
 
 // nabuOSRedirect is NabuCRM served under the NabuOS name. Listed so that host
@@ -119,6 +138,9 @@ func TestNabuCRMKeepsTheComCallbackAndAllowsIran(t *testing.T) {
 		"https://crm.nabuxai.ir/auth/nabu/callback",
 		"https://pay.nabuxai.ir/auth/nabu/callback",
 		nabuOSRedirect,
+		"https://nabucrm.ir/auth/nabu/callback",
+		"https://www.nabucrm.ir/auth/nabu/callback",
+		"https://desk.nabuxai.ir/auth/nabu/callback",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("nabucrm redirect_uris = %q, want %q", got, want)
