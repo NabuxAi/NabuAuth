@@ -4,11 +4,19 @@ package i18n
 // Generated from one table with the other catalogs, so they cover the same
 // strings; TestEveryStringIsTranslated keeps it that way.
 var fa = map[string]string{
+	"Manage enrolled devices and their requests":                                                           "مدیریت دستگاه‌های ثبت‌شده و درخواست‌های آن‌ها",
+	"Could not complete the Telegram sign-in. Try again.":                                                  "ورود با تلگرام تکمیل نشد. دوباره تلاش کنید.",
+	"Execute explicitly approved local commands":                                                           "اجرای فرمان‌های محلی با تأیید صریح",
+	"Execute explicitly authorized desktop actions":                                                        "اجرای عملیات دسکتاپ با مجوز صریح",
+	"Access explicitly approved workspace files":                                                           "دسترسی به فایل‌های فضای کاری با تأیید صریح",
+	"Send locally approved desktop input":                                                                  "ارسال ورودی دسکتاپ با تأیید محلی",
+	"Capture an explicitly approved desktop image":                                                         "ثبت تصویر دسکتاپ با تأیید صریح",
+	"Control explicitly approved device audio":                                                             "کنترل صدای دستگاه با تأیید صریح",
 	"Open the bot in Telegram, press Start, and enter the six-digit code here. No phone number is needed.": "ربات را در تلگرام باز کنید، Start را بزنید و کد شش‌رقمی را اینجا وارد کنید. نیازی به شماره موبایل نیست.",
-	"Open Telegram to receive your code":                                      "باز کردن تلگرام برای دریافت کد",
-	"Only enter your code on this NabuAuth page. Never share it with anyone.": "کد را فقط در همین صفحه NabuAuth وارد کنید و آن را با کسی به اشتراک نگذارید.",
-	"Start a new sign-in":                                                     "شروع ورود جدید",
-	"Use Telegram's official sign-in instead":                                 "استفاده از ورود رسمی تلگرام",
+	"Open Telegram to receive your code":                                                                   "باز کردن تلگرام برای دریافت کد",
+	"Only enter your code on this NabuAuth page. Never share it with anyone.":                              "کد را فقط در همین صفحه NabuAuth وارد کنید و آن را با کسی به اشتراک نگذارید.",
+	"Start a new sign-in":                                                                                  "شروع ورود جدید",
+	"Use Telegram's official sign-in instead":                                                              "استفاده از ورود رسمی تلگرام",
 	"Welcome to NabuAuth. Open the sign-in page, choose Telegram and press Start from the link to receive your one-time code.": "به NabuAuth خوش آمدید. صفحه ورود را باز کنید، تلگرام را انتخاب کنید و از لینک صفحه Start را بزنید تا کد یک‌بارمصرف را بگیرید.",
 	"This login request has expired or is already in use. Open a new request on the NabuAuth sign-in page.":                    "این درخواست ورود منقضی شده یا در حال استفاده است. از صفحه ورود NabuAuth درخواست جدیدی ایجاد کنید.",
 	"Your NabuAuth sign-in code: %s": "کد ورود NabuAuth شما: %s",
