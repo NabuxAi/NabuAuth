@@ -79,23 +79,23 @@ func (s *Server) handleDiscovery(w http.ResponseWriter, _ *http.Request) {
 		scopes = append(scopes, k)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"issuer":                                iss,
+		"issuer": iss,
 		"authorization_response_iss_parameter_supported": true,
-		"authorization_endpoint":                iss + "/oauth/authorize",
-		"token_endpoint":                        iss + "/oauth/token",
-		"userinfo_endpoint":                     iss + "/oauth/userinfo",
-		"jwks_uri":                              iss + "/oauth/jwks.json",
-		"introspection_endpoint":                iss + "/oauth/introspect",
-		"revocation_endpoint":                   iss + "/oauth/revoke",
-		"end_session_endpoint":                  iss + "/oauth/logout",
-		"scopes_supported":                      scopes,
-		"response_types_supported":              []string{"code"},
-		"grant_types_supported":                 []string{"authorization_code", "refresh_token", "client_credentials"},
-		"subject_types_supported":               []string{"public"},
-		"id_token_signing_alg_values_supported": []string{"RS256"},
-		"token_endpoint_auth_methods_supported": []string{"client_secret_basic", "client_secret_post", "none"},
-		"code_challenge_methods_supported":      []string{"S256", "plain"},
-		"claims_supported":                      []string{"sub", "name", "email", "email_verified", "picture", "scope", "client_id"},
+		"authorization_endpoint":                         iss + "/oauth/authorize",
+		"token_endpoint":                                 iss + "/oauth/token",
+		"userinfo_endpoint":                              iss + "/oauth/userinfo",
+		"jwks_uri":                                       iss + "/oauth/jwks.json",
+		"introspection_endpoint":                         iss + "/oauth/introspect",
+		"revocation_endpoint":                            iss + "/oauth/revoke",
+		"end_session_endpoint":                           iss + "/oauth/logout",
+		"scopes_supported":                               scopes,
+		"response_types_supported":                       []string{"code"},
+		"grant_types_supported":                          []string{"authorization_code", "refresh_token", "client_credentials"},
+		"subject_types_supported":                        []string{"public"},
+		"id_token_signing_alg_values_supported":          []string{"RS256"},
+		"token_endpoint_auth_methods_supported":          []string{"client_secret_basic", "client_secret_post", "none"},
+		"code_challenge_methods_supported":               []string{"S256", "plain"},
+		"claims_supported":                               []string{"sub", "name", "email", "email_verified", "picture", "scope", "client_id"},
 	})
 }
 
@@ -649,7 +649,13 @@ func (s *Server) grantClientCredentials(w http.ResponseWriter, r *http.Request) 
 		scopes = requested
 	}
 	now := time.Now()
+	jti, _, err := tokens.NewOpaque()
+	if err != nil {
+		oauthError(w, http.StatusInternalServerError, "server_error", "could not issue a token")
+		return
+	}
 	access, err := s.keys.Sign(tokens.Claims{
+		JTI:       jti,
 		Issuer:    s.cfg.Server.Issuer,
 		Subject:   "client:" + client.ClientID,
 		Audience:  client.ClientID,
@@ -685,7 +691,13 @@ func (s *Server) writeTokenResponse(w http.ResponseWriter, r *http.Request, clie
 		audience = commanderOAuthResource
 	}
 
+	jti, _, err := tokens.NewOpaque()
+	if err != nil {
+		oauthError(w, http.StatusInternalServerError, "server_error", "could not issue a token")
+		return
+	}
 	access, err := s.keys.Sign(tokens.Claims{
+		JTI:       jti,
 		Issuer:    s.cfg.Server.Issuer,
 		Subject:   subject,
 		Audience:  audience,
@@ -777,6 +789,11 @@ func (s *Server) handleIntrospect(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"active": false})
 		return
 	}
+	revoked, err := s.store.AccessTokenRevoked(r.Context(), tokens.HashOpaque(r.PostFormValue("token")))
+	if err != nil || revoked {
+		writeJSON(w, http.StatusOK, map[string]any{"active": false})
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"active":    true,
 		"iss":       claims.Issuer,
@@ -795,14 +812,27 @@ func (s *Server) handleRevoke(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, http.StatusBadRequest, "invalid_request", "malformed form body")
 		return
 	}
-	if _, err := s.authenticateClient(r); err != nil {
+	client, err := s.authenticateClient(r)
+	if err != nil {
 		w.Header().Set("WWW-Authenticate", `Basic realm="nabuauth"`)
 		oauthError(w, http.StatusUnauthorized, "invalid_client", err.Error())
 		return
 	}
 	if token := r.PostFormValue("token"); token != "" {
-		if err := s.store.RevokeRefreshToken(r.Context(), tokens.HashOpaque(token)); err != nil {
-			s.log.Error("revoke token", "error", err)
+		hash := tokens.HashOpaque(token)
+		claims, verifyErr := s.keys.Verify(token)
+		var revokeErr error
+		if verifyErr == nil {
+			if claims.Issuer == s.cfg.Server.Issuer && claims.TokenType == "access" && claims.ClientID == client.ClientID {
+				revokeErr = s.store.RevokeAccessToken(r.Context(), hash, time.Unix(claims.ExpiresAt, 0))
+			}
+		} else {
+			revokeErr = s.store.RevokeRefreshToken(r.Context(), hash, client.ClientID)
+		}
+		if revokeErr != nil {
+			s.log.Error("revoke token", "error", revokeErr)
+			oauthError(w, http.StatusServiceUnavailable, "temporarily_unavailable", "revocation unavailable")
+			return
 		}
 	}
 	// Always 200: revocation of an unknown token is a success by definition.

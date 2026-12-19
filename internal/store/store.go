@@ -742,9 +742,23 @@ func (s *Store) revokeFamilyOfReplayedToken(ctx context.Context, hash string) (b
 
 // RevokeRefreshToken marks a single refresh token revoked, ignoring unknown
 // tokens (RFC 7009 requires revocation to succeed regardless).
-func (s *Store) RevokeRefreshToken(ctx context.Context, hash string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE oauth_refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL`, hash)
+func (s *Store) RevokeRefreshToken(ctx context.Context, hash, clientID string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE oauth_refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND client_id = $2 AND revoked_at IS NULL`, hash, clientID)
 	return err
+}
+
+func (s *Store) RevokeAccessToken(ctx context.Context, hash string, expires time.Time) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM oauth_revoked_access_tokens WHERE expires_at <= now()`); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO oauth_revoked_access_tokens(token_hash,expires_at) VALUES ($1,$2) ON CONFLICT DO NOTHING`, hash, expires)
+	return err
+}
+
+func (s *Store) AccessTokenRevoked(ctx context.Context, hash string) (bool, error) {
+	var revoked bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM oauth_revoked_access_tokens WHERE token_hash=$1 AND expires_at>now())`, hash).Scan(&revoked)
+	return revoked, err
 }
 
 // RevokeUserTokens revokes every refresh token of a user, for "sign out
