@@ -360,6 +360,10 @@ apps:
       # callback, but signing out sends post_logout_redirect_uri=https://nabucrm.ir/,
       # which is refused unless the host is a registered origin.
       - https://nabucrm.ir/auth/nabu/callback
+      # www.nabucrm.ir and desk.nabuxai.ir are the same install too, and sign
+      # out to their own origin in the same way.
+      - https://www.nabucrm.ir/auth/nabu/callback
+      - https://desk.nabuxai.ir/auth/nabu/callback
     scopes: [openid, profile, email, offline]
     secret_env: NABUAUTH_SECRET_NABUCRM
 

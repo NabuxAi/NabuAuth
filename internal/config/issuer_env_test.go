@@ -92,6 +92,9 @@ var iranNabuCRMRedirects = map[string]bool{
 	// The same install on its own brand host; listed so signing out there may
 	// return there.
 	"https://nabucrm.ir/auth/nabu/callback": true,
+	// www.nabucrm.ir and desk.nabuxai.ir are the same install as well.
+	"https://www.nabucrm.ir/auth/nabu/callback":  true,
+	"https://desk.nabuxai.ir/auth/nabu/callback": true,
 }
 
 // nabuOSRedirect is NabuCRM served under the NabuOS name. Listed so that host
@@ -136,6 +139,8 @@ func TestNabuCRMKeepsTheComCallbackAndAllowsIran(t *testing.T) {
 		"https://pay.nabuxai.ir/auth/nabu/callback",
 		nabuOSRedirect,
 		"https://nabucrm.ir/auth/nabu/callback",
+		"https://www.nabucrm.ir/auth/nabu/callback",
+		"https://desk.nabuxai.ir/auth/nabu/callback",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("nabucrm redirect_uris = %q, want %q", got, want)
