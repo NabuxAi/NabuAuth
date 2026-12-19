@@ -108,6 +108,17 @@ scopes:
   'commander:audio': Control explicitly approved device audio
 
 apps:
+  - id: nabu-desktop-commander
+    name: Nabu Desktop Commander
+    description: Manage enrolled devices and their requests
+    icon: terminal
+    url: https://link.nabuxai.com
+    badge: Commander
+    secret_env: NABUAUTH_SECRET_NABU_DESKTOP_COMMANDER
+    redirect_uris:
+      - https://link.nabuxai.com/auth/nabu/callback
+    scopes: [openid, profile]
+
   - id: nabumotion
     name: NabuMotion
     description: AI animation and video rendering studio
