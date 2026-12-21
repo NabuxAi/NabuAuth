@@ -239,3 +239,10 @@ CREATE TABLE IF NOT EXISTS telegram_login_codes (
     last_update_id BIGINT NOT NULL DEFAULT -1
 );
 CREATE INDEX IF NOT EXISTS telegram_login_codes_expiry ON telegram_login_codes (expires_at);
+
+-- Store only a digest of revoked access tokens, never the bearer itself.
+CREATE TABLE IF NOT EXISTS oauth_revoked_access_tokens (
+    token_hash TEXT PRIMARY KEY,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS oauth_revoked_access_expiry_idx ON oauth_revoked_access_tokens(expires_at);

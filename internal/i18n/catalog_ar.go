@@ -4,11 +4,19 @@ package i18n
 // Generated from one table with the other catalogs, so they cover the same
 // strings; TestEveryStringIsTranslated keeps it that way.
 var ar = map[string]string{
+	"Manage enrolled devices and their requests":                                                           "إدارة الأجهزة المسجلة وطلباتها",
+	"Could not complete the Telegram sign-in. Try again.":                                                  "تعذر إكمال تسجيل الدخول عبر تيليجرام. حاول مرة أخرى.",
+	"Execute explicitly approved local commands":                                                           "تنفيذ الأوامر المحلية المعتمدة صراحةً",
+	"Execute explicitly authorized desktop actions":                                                        "تنفيذ إجراءات سطح المكتب المصرح بها صراحةً",
+	"Access explicitly approved workspace files":                                                           "الوصول إلى ملفات مساحة العمل المعتمدة صراحةً",
+	"Send locally approved desktop input":                                                                  "إرسال مدخلات سطح المكتب المعتمدة محلياً",
+	"Capture an explicitly approved desktop image":                                                         "التقاط صورة لسطح المكتب بعد الموافقة الصريحة",
+	"Control explicitly approved device audio":                                                             "التحكم في صوت الجهاز بعد الموافقة الصريحة",
 	"Open the bot in Telegram, press Start, and enter the six-digit code here. No phone number is needed.": "افتح البوت في تيليجرام واضغط Start ثم أدخل الرمز المكون من ستة أرقام هنا. لا حاجة إلى رقم هاتف.",
-	"Open Telegram to receive your code":                                      "افتح تيليجرام لاستلام الرمز",
-	"Only enter your code on this NabuAuth page. Never share it with anyone.": "أدخل الرمز في صفحة NabuAuth هذه فقط ولا تشاركه مع أحد.",
-	"Start a new sign-in":                                                     "ابدأ تسجيل دخول جديد",
-	"Use Telegram's official sign-in instead":                                 "استخدم تسجيل الدخول الرسمي لتيليجرام بدلاً من ذلك",
+	"Open Telegram to receive your code":                                                                   "افتح تيليجرام لاستلام الرمز",
+	"Only enter your code on this NabuAuth page. Never share it with anyone.":                              "أدخل الرمز في صفحة NabuAuth هذه فقط ولا تشاركه مع أحد.",
+	"Start a new sign-in":                                                                                  "ابدأ تسجيل دخول جديد",
+	"Use Telegram's official sign-in instead":                                                              "استخدم تسجيل الدخول الرسمي لتيليجرام بدلاً من ذلك",
 	"Welcome to NabuAuth. Open the sign-in page, choose Telegram and press Start from the link to receive your one-time code.": "مرحباً بك في NabuAuth. افتح صفحة تسجيل الدخول واختر تيليجرام واضغط Start من الرابط لاستلام رمز الاستخدام الواحد.",
 	"This login request has expired or is already in use. Open a new request on the NabuAuth sign-in page.":                    "انتهت صلاحية طلب تسجيل الدخول أو أنه قيد الاستخدام. افتح طلباً جديداً من صفحة NabuAuth.",
 	"Your NabuAuth sign-in code: %s": "رمز تسجيل الدخول إلى NabuAuth: %s",
