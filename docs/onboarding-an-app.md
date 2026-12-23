@@ -28,6 +28,7 @@ The apps registered today, and where each one really listens:
 | RASAD GCC | `https://rasad.nabuxai.com/api/auth/nabu/callback`, plus `rasad://oauth` for the native app |
 | Imagen Studio | `https://imagen.nabuxai.com/auth/callback/nabu` |
 | Nabu Rent | `https://rent.nabuxai.com/auth/nabu/callback` |
+| OmanTax | `https://omantax.nabuxai.com/api/auth/callback/nabuauth` |
 | Instagram | `https://ig.nabuxai.com/auth/nabu/callback` |
 | WhatsApp | `https://wa.nabuxai.com/auth/nabu/callback` |
 | Telegram | `https://tm.nabuxai.com/auth/nabu/callback` |

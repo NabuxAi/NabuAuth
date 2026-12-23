@@ -28,6 +28,7 @@ registered in `apps.yaml`. That list, and nothing else, is what works today:
 - RASAD GCC
 - Imagen Studio
 - Nabu Rent
+- OmanTax
 - Instagram
 - WhatsApp
 - Telegram
