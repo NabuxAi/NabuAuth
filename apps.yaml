@@ -469,17 +469,17 @@ apps:
     scopes: [openid, profile, email]
     secret_env: NABUAUTH_SECRET_NABURENT
 
-  - id: omantax
-    name: OmanTax
-    description: Tax, permits and compliance for companies in Oman
+  - id: dana
+    name: Dana
+    description: Your company's assistant in Oman
     icon: scale
-    url: https://omantax.nabuxai.com
+    url: https://dana.nabuxai.com
     redirect_uris:
       # NextAuth serves the callback at /api/auth/callback/<provider id>.
-      - https://omantax.nabuxai.com/api/auth/callback/nabuauth
+      - https://dana.nabuxai.com/api/auth/callback/nabuauth
     # No wallet: payments go through NabuPay invoices.
     scopes: [openid, profile, email]
-    secret_env: NABUAUTH_SECRET_OMANTAX
+    secret_env: NABUAUTH_SECRET_DANA
 
   # The MCP gateways: each one puts a platform's accounts in front of MCP
   # clients (Claude, ChatGPT, …) and signs its panel in here. `brand` draws the
