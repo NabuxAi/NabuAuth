@@ -129,6 +129,7 @@ apps:
     hidden: true
     redirect_uris:
       - https://chatgpt.com/connector_platform_oauth_redirect
+      - https://chatgpt.com/connector/oauth/eKjvla36xypA
       - https://claude.ai/api/mcp/auth_callback
     scopes: [openid, profile]
 

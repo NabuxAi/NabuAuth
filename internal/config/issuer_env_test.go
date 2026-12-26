@@ -80,6 +80,7 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 // Commander cloud client may return to: ChatGPT's and Claude's.
 var commanderClientCallbacks = map[string]bool{
 	"https://chatgpt.com/connector_platform_oauth_redirect": true,
+	"https://chatgpt.com/connector/oauth/eKjvla36xypA":      true,
 	"https://claude.ai/api/mcp/auth_callback":               true,
 }
 
@@ -149,4 +150,35 @@ func TestNabuCRMKeepsTheComCallbackAndAllowsIran(t *testing.T) {
 
 func hasPrefix(s, prefix string) bool {
 	return len(s) >= len(prefix) && s[:len(prefix)] == prefix
+}
+
+func TestCommanderChatGPTCallback(t *testing.T) {
+	t.Setenv("NABUAUTH_ISSUER", "https://auth.nabuxai.com")
+	cfg, err := Load("../../apps.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const callback = "https://chatgpt.com/connector/oauth/eKjvla36xypA"
+	found := false
+	for _, app := range cfg.Apps {
+		client := store.Client{RedirectURIs: app.RedirectURIs}
+		if app.ID != "nabu-commander-chatgpt" {
+			if client.AllowsRedirect(callback) {
+				t.Errorf("unexpected callback for %q", app.ID)
+			}
+			continue
+		}
+		found = true
+		if !app.Public || !client.AllowsRedirect(callback) {
+			t.Fatal("missing public ChatGPT registration")
+		}
+		for _, other := range []string{callback + "/", callback + "?extra=1", strings.ToLower(callback)} {
+			if client.AllowsRedirect(other) {
+				t.Errorf("accepted a different callback %q", other)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("Commander client is absent")
+	}
 }
