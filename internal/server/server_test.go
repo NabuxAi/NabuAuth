@@ -417,6 +417,8 @@ func grantCode(t *testing.T, ts *httptest.Server, client *http.Client, clientID,
 		"client_id": {clientID}, "redirect_uri": {redirect},
 		"response_type": {"code"}, "scope": {scope},
 	}
+	// This helper submits a consent form even if the same user already granted access.
+	q.Set("prompt", "consent")
 	if challenge != "" {
 		q.Set("code_challenge", challenge)
 		q.Set("code_challenge_method", method)
