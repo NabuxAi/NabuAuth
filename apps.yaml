@@ -149,6 +149,7 @@ apps:
     redirect_uris:
       - https://chatgpt.com/connector_platform_oauth_redirect
       - https://claude.ai/api/mcp/auth_callback
+      - https://api.devin.ai/mcp/oauth/callback
     scopes: [openid, profile, 'commander:control', 'commander:terminal', 'commander:input', 'commander:screenshot', 'commander:files', 'commander:audio']
 
   - id: nabu-commander-introspection

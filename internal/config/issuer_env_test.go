@@ -76,11 +76,12 @@ func TestShippedAppsAreConsistent(t *testing.T) {
 	}
 }
 
-// commanderClientCallbacks are the MCP clients' own OAuth callbacks that the
-// Commander cloud client may return to: ChatGPT's and Claude's.
+// commanderClientCallbacks lists the exact OAuth callback for each supported
+// Nabu Commander MCP client.
 var commanderClientCallbacks = map[string]bool{
 	"https://chatgpt.com/connector_platform_oauth_redirect": true,
 	"https://claude.ai/api/mcp/auth_callback":               true,
+	"https://api.devin.ai/mcp/oauth/callback":               true,
 }
 
 // iranNabuCRMRedirects are the callbacks of the Iran-hosted NabuCRM/NabuPay
