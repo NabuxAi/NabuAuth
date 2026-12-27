@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -177,7 +178,7 @@ func (s *Server) parseAuthRequest(w http.ResponseWriter, r *http.Request, q url.
 	}
 	requested := store.SplitList(q.Get("scope"))
 	if len(requested) == 0 {
-		requested = client.Scopes
+		requested = defaultOAuthScopes(client.Scopes)
 	}
 	for _, sc := range requested {
 		if _, known := s.cfg.Scopes[sc]; !known {
@@ -638,7 +639,7 @@ func (s *Server) grantClientCredentials(w http.ResponseWriter, r *http.Request) 
 		oauthError(w, http.StatusBadRequest, "unauthorized_client", "public clients cannot use client_credentials")
 		return
 	}
-	scopes := client.Scopes
+	scopes := defaultOAuthScopes(client.Scopes)
 	if requested := store.SplitList(r.PostFormValue("scope")); len(requested) > 0 {
 		for _, sc := range requested {
 			if !client.AllowsScope(sc) {
@@ -760,6 +761,12 @@ func (s *Server) writeTokenResponse(w http.ResponseWriter, r *http.Request, clie
 		body["id_token"] = idToken
 	}
 	writeJSON(w, http.StatusOK, body)
+}
+
+// Existing clients may omit scope. Adding an SSH permission to the client
+// registry must never add it to such requests or mutate the registered list.
+func defaultOAuthScopes(allowed []string) []string {
+	return slices.DeleteFunc(slices.Clone(allowed), func(scope string) bool { return scope == "commander:ssh" })
 }
 
 func containsScope(scopes []string, want string) bool {

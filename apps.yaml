@@ -106,6 +106,7 @@ scopes:
   'commander:screenshot': Capture an explicitly approved desktop image
   'commander:files': Access explicitly approved workspace files
   'commander:audio': Control explicitly approved device audio
+  'commander:ssh': Request locally approved SSH checks and deployments on a linked computer
 
 apps:
   - id: nabu-desktop-commander
@@ -151,7 +152,7 @@ apps:
       - https://chatgpt.com/connector/oauth/eKjvla36xypA
       - https://claude.ai/api/mcp/auth_callback
       - https://api.devin.ai/mcp/oauth/callback
-    scopes: [openid, profile, 'commander:control', 'commander:terminal', 'commander:input', 'commander:screenshot', 'commander:files', 'commander:audio']
+    scopes: [openid, profile, 'commander:control', 'commander:terminal', 'commander:input', 'commander:screenshot', 'commander:files', 'commander:audio', 'commander:ssh']
 
   - id: nabu-commander-introspection
     name: Nabu Commander Token Verifier
