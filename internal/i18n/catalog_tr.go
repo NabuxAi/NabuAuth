@@ -210,6 +210,7 @@ var tr = map[string]string{
 	"GCC tender and commercial opportunity intelligence":                        "Körfez ülkeleri ihale ve ticari fırsat istihbaratı",
 	"Brand image and asset studio":                                              "Marka görseli ve varlık stüdyosu",
 	"Compare cars and prices from nearby rental agencies":                       "Yakındaki kiralama şirketlerinin araç ve fiyatlarını karşılaştırın",
+	"Your company's assistant in Oman":                                          "Umman'daki şirketinizin asistanı",
 	"Instagram accounts for Nabux MCP clients":                                  "Nabux MCP istemcileri için Instagram hesapları",
 	"WhatsApp numbers and campaigns for Nabux MCP clients":                      "Nabux MCP istemcileri için WhatsApp numaraları ve kampanyaları",
 	"Your name and avatar":                                                      "Adınız ve profil resminiz",
