@@ -312,13 +312,13 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, req, "server_error", "could not read consent")
 		return
 	}
-	// A first-party app (first_party in apps.yaml) is approved by signing in to
-	// Nabu at all: the grant is recorded as if the screen had been answered, so
+	// A first-party app (first_party in apps.yaml), or a registered app that
+	// answers on Nabu's own domain, is approved by signing in to Nabu at all: the grant is recorded as if the screen had been answered, so
 	// it shows on the dashboard and can be disconnected there, and a silent
 	// prompt=none request succeeds on the first visit. prompt=consent still
 	// shows the screen. Everything parseAuthRequest checked — the exact
 	// redirect match, PKCE — has already been enforced by now.
-	if !consented && !prompts["consent"] && s.firstParty(req.Client.ClientID) {
+	if !consented && !prompts["consent"] && (s.firstParty(req.Client.ClientID) || onNabuDomain(req.RedirectURI, req.Scopes)) {
 		if err := s.store.SaveConsent(r.Context(), user.ID, req.Client.ClientID, req.Scopes); err != nil {
 			s.log.Error("save first-party consent", "error", err)
 			s.redirectError(w, r, req, "server_error", "could not record consent")
@@ -354,6 +354,28 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		// state and PKCE challenge — rather than to an error page.
 		"SwitchURL": switchAccountURL(r),
 	})
+}
+
+// nabuDomain is the domain whose sites are all Nabu's own.
+const nabuDomain = "nabuxai.com"
+
+// onNabuDomain reports whether a request may skip the approval screen because
+// its code goes to a Nabu site over https. It looks at the redirect of this
+// request, already matched exactly against the registered ones, so an app on
+// link.nabuxai.com that hands its code to chatgpt.com still asks. Spending from
+// the wallet always asks.
+func onNabuDomain(redirect string, scopes []string) bool {
+	for _, scope := range scopes {
+		if scope == "wallet.write" {
+			return false
+		}
+	}
+	u, err := url.Parse(redirect)
+	if err != nil || u.Scheme != "https" || u.User != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == nabuDomain || strings.HasSuffix(host, "."+nabuDomain)
 }
 
 // firstParty reports whether apps.yaml marks a client first_party.
