@@ -9,7 +9,11 @@ WORKDIR /src
 
 # Cache module downloads
 COPY go.mod go.sum* ./
-RUN go mod download
+# A busy server drops the connection now and then; what arrived is kept between tries.
+RUN for try in 1 2 3 4 5 6; do \
+      go mod download && exit 0; \
+      echo "go mod download: try $try failed"; sleep 10; \
+    done; exit 1
 
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/nabuauth ./cmd/nabuauth
