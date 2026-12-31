@@ -103,7 +103,12 @@ What it does not change:
   signs the person out of it. The next sign-in to the app records the grant
   again: disconnecting a first-party app signs out of it, it does not block it.
 
-Today only the MCP gateways carry it (`instagram-mcp`, `whatsapp-mcp`,
+Apps on `nabuxai.com` need no flag: when the request's redirect is an `https`
+address on `nabuxai.com` or below it, the approval screen is skipped in the same
+way (`onNabuDomain`). The app must still be registered here. A redirect anywhere
+else, or a request for `wallet.write`, still shows the screen.
+
+Today only the MCP gateways carry the flag (`instagram-mcp`, `whatsapp-mcp`,
 `telegram-mcp`, `facebook-mcp`, `x-mcp`, `linkedin-mcp`, `threads-mcp`,
 `youtube-mcp`, `snapchat-mcp`, `social-mcp`), and a test keeps it that way.
 Turning it on for another app is a decision that the app's scopes need no
